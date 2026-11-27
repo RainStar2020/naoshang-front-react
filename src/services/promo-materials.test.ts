@@ -32,6 +32,19 @@ it('目录含合图与视频 H5 缺口；列表覆盖图文视频与缺区草稿
   expect(catalog.pendingPolicy.dedicatedWebViewRoutePending).toBe(true)
   expect(catalog.composeGapNote).toMatch(/服务端/)
   expect(catalog.videoH5GapNote).toMatch(/H5/)
+  expect(catalog.categories.map((c) => c.categoryId)).toEqual([
+    'img-poster', 'img-qr', 'art-notice', 'art-course', 'vid-intro', 'vid-course',
+  ])
+  expect(catalog.statuses.map((s) => s.value)).toEqual(['DRAFT', 'PUBLISHED', 'OFFLINE'])
+  expect(catalog.shareUrlTemplateDefault).toContain('{inviteCode}')
+  expect(catalog.shareUrlTemplateDefault).not.toMatch(/example\.local/)
+  expect(catalog.h5PublicOrigin).toBe('https://shotr.xtdub.com.cn')
+  expect(catalog.inviteUrlTemplateDefault).toBe(catalog.shareUrlTemplateDefault)
+  expect(catalog.inviteUrlTemplateDefault).toContain('shotr.xtdub.com.cn')
+  expect(catalog.articleContentUrlTemplate).toBe('https://shotr.xtdub.com.cn/#/pages/promo-content/article/index?shareId={shareId}')
+  expect(catalog.videoContentUrlTemplate).toBe('https://shotr.xtdub.com.cn/#/pages/promo-content/video/index?shareId={shareId}')
+  expect(catalog.h5RouteReady).toBe(false)
+  expect(catalog.videoH5GapNote).toMatch(/不可生成视频内容页链接/)
   const list = await service.list(token, { page: 1, pageSize: 20 })
   expect(list.total).toBeGreaterThanOrEqual(7)
   expect(list.summary.missingQrRegion).toBeGreaterThanOrEqual(1)
@@ -41,6 +54,10 @@ it('目录含合图与视频 H5 缺口；列表覆盖图文视频与缺区草稿
   const articlePub = list.items.find((r) => r.materialId === 'pm-article-1')
   expect(articlePub?.qrSlotAtEnd).toBe(true)
   expect(articlePub?.qrRegion).toBeNull()
+  const images = await service.list(token, { page: 1, pageSize: 20, type: 'image' })
+  expect(images.summary.templates).toBe(images.total)
+  expect(images.summary.videoH5).toBe(0)
+  expect(images.summary.templates).toBe(images.summary.draft + images.summary.published + images.summary.offline)
 })
 
 it('查询账号不可编辑；详情不含伪终图与密码', async () => {
@@ -54,7 +71,7 @@ it('查询账号不可编辑；详情不含伪终图与密码', async () => {
   }
   await expect(service.mutate(viewer, draft)).rejects.toMatchObject({ code: 'FORBIDDEN' })
   const detail = await service.detail(viewer, 'pm-image-poster-1')
-  expect(detail.composeGapNote).toMatch(/禁止/)
+  expect(detail.composeGapNote).toMatch(/不得|伪终图|服务端/)
   expect(detail.template.qrRegion).toEqual({ x: 0.7, y: 0.75, width: 0.2, height: 0.2 })
   expect(JSON.stringify(detail)).not.toMatch(/password|Demo@|composedUrl|finalImage/i)
   token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
@@ -136,13 +153,13 @@ it('图文无末尾码位不可发布；启用后可发布；不可框选原图�
     idempotencyKey: crypto.randomUUID(),
     title: '招商图文（草稿无码位）',
     type: 'article',
-    categoryId: 'article-cat-2',
+    categoryId: 'art-course',
     coverUrl: 'https://picsum.photos/seed/pm-article-draft/400/300',
     mediaUrl: 'https://picsum.photos/seed/pm-article-draft/800/600',
     summary: '已启用码位',
     mediaWidth: 800,
     mediaHeight: 600,
-    shareUrlTemplate: 'https://example.local/article/invite?code={inviteCode}',
+    shareUrlTemplate: '{h5PublicOrigin}/#/pages/register/index?inviteCode={inviteCode}',
     articleContent: emptyContent(),
     qrSlotAtEnd: true,
   })
@@ -158,6 +175,8 @@ it('图文无末尾码位不可发布；启用后可发布；不可框选原图�
   })
   expect(pub.template.status).toBe('PUBLISHED')
   expect(pub.template.qrSlotAtEnd).toBe(true)
+  expect(pub.template.partnerOperations).toEqual(['upload-qr', 'create-content-share', 'copy-link'])
+  expect(pub.template.partnerOperations).not.toContain('render')
 })
 
 it('视频不可设烧录区；发布后仍为互动 H5 且无专用路由；无烧录发布选项', async () => {
@@ -183,7 +202,7 @@ it('视频不可设烧录区；发布后仍为互动 H5 且无专用路由；无
     h5RouteReady: false,
     qrRegion: null,
   })
-  expect(pub.template.partnerOperations).toEqual(expect.arrayContaining(['upload-qr', 'copy-link']))
+  expect(pub.template.partnerOperations).toEqual(['upload-qr', 'create-content-share', 'copy-link'])
   expect(pub.template.partnerOperations).not.toContain('render')
   expect(pub.template.allowedActions).not.toContain('set-qr-region')
 })
@@ -206,7 +225,7 @@ it('非法区域、版本冲突、原因必填、草稿删除与下线', async (
     idempotencyKey: crypto.randomUUID(),
     title: 'x',
     type: 'image',
-    categoryId: 'image-cat-2',
+    categoryId: 'img-qr',
     coverUrl: 'https://picsum.photos/seed/x/100/100',
     mediaUrl: 'https://picsum.photos/seed/x/100/100',
     summary: '',
@@ -239,13 +258,13 @@ it('非法区域、版本冲突、原因必填、草稿删除与下线', async (
     idempotencyKey: crypto.randomUUID(),
     title: '临时草稿',
     type: 'image',
-    categoryId: 'image-cat-1',
+    categoryId: 'img-poster',
     coverUrl: 'https://picsum.photos/seed/tmp/100/100',
     mediaUrl: 'https://picsum.photos/seed/tmp/100/100',
     summary: 'tmp',
     mediaWidth: 100,
     mediaHeight: 100,
-    shareUrlTemplate: 'https://example.local/x',
+    shareUrlTemplate: '{h5PublicOrigin}/#/pages/register/index?inviteCode={inviteCode}',
   })
   expect(created.template.status).toBe('DRAFT')
   const deleted = await service.mutate(token, {
@@ -269,13 +288,13 @@ it('编辑账号可写；内容演示账号含素材编辑权；无权限账号�
     idempotencyKey: crypto.randomUUID(),
     title: '如何邀请下级合伙人',
     type: 'article',
-    categoryId: 'article-cat-1',
+    categoryId: 'art-notice',
     coverUrl: 'https://picsum.photos/seed/pm-article/400/300',
     mediaUrl: 'https://picsum.photos/seed/pm-article/800/600',
     summary: '更新摘要',
     mediaWidth: 800,
     mediaHeight: 600,
-    shareUrlTemplate: 'https://example.local/article/invite?code={inviteCode}',
+    shareUrlTemplate: '{h5PublicOrigin}/#/pages/register/index?inviteCode={inviteCode}',
     articleContent: emptyContent(),
     qrSlotAtEnd: true,
   })

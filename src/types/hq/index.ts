@@ -6,6 +6,7 @@ export * from './course'
 export * from './columns'
 export * from './announcements'
 export * from './materials'
+export * from './promoMaterials'
 export * from './activationCodes'
 export * from './softwareCards'
 export * from './quotas'
@@ -38,6 +39,7 @@ import type { CourseEndpoints } from './course'
 import type { ColumnsEndpoints } from './columns'
 import type { AnnouncementsEndpoints } from './announcements'
 import type { MaterialsEndpoints } from './materials'
+import type { PromoMaterialsEndpoints } from './promoMaterials'
 import type { ActivationCodesEndpoints } from './activationCodes'
 import type { SoftwareCardsEndpoints } from './softwareCards'
 import type { QuotasEndpoints } from './quotas'
@@ -64,4 +66,4 @@ import type { AssetsEndpoints } from './assets'
 import type { RedemptionsEndpoints } from './redemptions'
 
 /** 路径均相对于 /api/hq。 */
-export type HqEndpoints = AuthEndpoints & UsersEndpoints & MembersEndpoints & CourseEndpoints & ColumnsEndpoints & AnnouncementsEndpoints & MaterialsEndpoints & ActivationCodesEndpoints & SoftwareCardsEndpoints & QuotasEndpoints & ProductsEndpoints & DeliveryEndpoints & OrdersEndpoints & CouponsEndpoints & PaymentsEndpoints & RevenueEndpoints & WithdrawalsEndpoints & HqLedgerEndpoints & StaffEndpoints & StoresEndpoints & TrainingEndpoints & TransfersEndpoints & PartnersEndpoints & InvitationsEndpoints & CostoreEndpoints & SupportEndpoints & TraceEndpoints & AgentsEndpoints & RegionAgentsEndpoints & AssetsEndpoints & RedemptionsEndpoints
+export type HqEndpoints = AuthEndpoints & UsersEndpoints & MembersEndpoints & CourseEndpoints & ColumnsEndpoints & AnnouncementsEndpoints & MaterialsEndpoints & PromoMaterialsEndpoints & ActivationCodesEndpoints & SoftwareCardsEndpoints & QuotasEndpoints & ProductsEndpoints & DeliveryEndpoints & OrdersEndpoints & CouponsEndpoints & PaymentsEndpoints & RevenueEndpoints & WithdrawalsEndpoints & HqLedgerEndpoints & StaffEndpoints & StoresEndpoints & TrainingEndpoints & TransfersEndpoints & PartnersEndpoints & InvitationsEndpoints & CostoreEndpoints & SupportEndpoints & TraceEndpoints & AgentsEndpoints & RegionAgentsEndpoints & AssetsEndpoints & RedemptionsEndpoints

@@ -12,19 +12,25 @@ import type {
   PromoMaterialTemplate,
   QrFillRegion,
 } from '../../types/promo-materials'
-import { PromoMaterialError } from '../../types/promo-materials'
+import {
+  DEFAULT_ARTICLE_CONTENT_URL_TEMPLATE,
+  DEFAULT_H5_PUBLIC_ORIGIN,
+  DEFAULT_SHARE_URL_TEMPLATE,
+  DEFAULT_VIDEO_CONTENT_URL_TEMPLATE,
+  PromoMaterialError,
+} from '../../types/promo-materials'
 import type { RichContent } from '../../types/cms'
 import { emptyContent } from '../../utils/richContent'
 
-const STORAGE_KEY = 'ns_hq_promo_materials_v1'
+const STORAGE_KEY = 'ns_hq_promo_materials_v2'
 const AUDIT_KEY = 'ns_hq_promo_materials_audit_v1'
 const IDEM_KEY = 'ns_hq_promo_materials_idem_v1'
 
 export const COMPOSE_GAP =
-  '合图由服务端完成：总部只维护原图与唯一二维码填充区；用户侧只上传码。前端禁止假装已合成最终图，不得本地烧录伪终图。'
+  '合图仅服务端完成。保存码区不等于生成终图，前端不得展示或上传伪终图。'
 
 export const VIDEO_H5_GAP =
-  '视频素材走互动 H5，不默认烧录二维码；当前无专用 web-view 路由，属联调增量，h5RouteReady 恒为 false。'
+  '视频固定为 INTERACTIVE_H5，不烧录二维码。未登录用户打开内容页：中间播放视频，右侧聊天框展开后展示该用户二维码。路由未部署时 h5RouteReady 为 false，此时不可生成视频内容页链接；总部发布仍不依赖该标志。'
 
 type IdemRecord = { fingerprint: string; result: PromoMaterialMutationResult }
 type StoreShape = {
@@ -34,12 +40,12 @@ type StoreShape = {
 }
 
 const CATEGORIES: PromoMaterialCategory[] = [
-  { categoryId: 'image-cat-1', name: '营销海报', type: 'image' },
-  { categoryId: 'image-cat-2', name: '课程封面模板', type: 'image' },
-  { categoryId: 'article-cat-1', name: '干货图文', type: 'article' },
-  { categoryId: 'article-cat-2', name: '政策说明', type: 'article' },
-  { categoryId: 'video-cat-1', name: '宣传视频', type: 'video' },
-  { categoryId: 'video-cat-2', name: '学员案例', type: 'video' },
+  { categoryId: 'img-poster', name: '宣传海报', type: 'image' },
+  { categoryId: 'img-qr', name: '二维码图', type: 'image' },
+  { categoryId: 'art-notice', name: '平台公告', type: 'article' },
+  { categoryId: 'art-course', name: '课程介绍', type: 'article' },
+  { categoryId: 'vid-intro', name: '平台介绍', type: 'video' },
+  { categoryId: 'vid-course', name: '课程视频', type: 'video' },
 ]
 
 function nowIso() {
@@ -53,8 +59,8 @@ function stamp(offsetMin = 0) {
 function partnerOps(type: PromoMaterialTemplate['type'], status: PromoMaterialTemplate['status']): PartnerMaterialOp[] {
   if (status !== 'PUBLISHED') return []
   if (type === 'image') return ['upload-qr', 'render', 'download']
-  if (type === 'video') return ['upload-qr', 'copy-link']
-  return ['upload-qr', 'copy-link']
+  if (type === 'article' || type === 'video') return ['upload-qr', 'create-content-share', 'copy-link']
+  return ['upload-qr', 'create-content-share', 'copy-link']
 }
 
 function actionsFor(row: PromoMaterialTemplate): PromoMaterialAction[] {
@@ -103,14 +109,45 @@ function validateRegion(region: QrFillRegion): void {
   }
 }
 
+function isValidQrRegion(region: QrFillRegion | null | undefined): region is QrFillRegion {
+  if (!region) return false
+  try {
+    validateRegion(region)
+    return true
+  } catch {
+    return false
+  }
+}
+
+function normalizeShareUrlTemplate(value: string, fallback = DEFAULT_SHARE_URL_TEMPLATE) {
+  const next = value.trim() || fallback
+  if (!next.includes('{inviteCode}')) {
+    throw new PromoMaterialError('INVALID_INPUT', '邀请注册链模板须包含占位符 {inviteCode}')
+  }
+  return next
+}
+
+function assertStillPublishable(row: PromoMaterialTemplate) {
+  if (row.status !== 'PUBLISHED' && row.status !== 'OFFLINE') return
+  if (!row.mediaUrl) {
+    throw new PromoMaterialError('INVALID_STATE', '已发布或已下线模板须保留媒体地址')
+  }
+  if (row.type === 'image' && !isValidQrRegion(row.qrRegion)) {
+    throw new PromoMaterialError('INVALID_STATE', '已发布或已下线图片模板须保留合法正方形二维码区')
+  }
+  if (row.type === 'article' && !row.qrSlotAtEnd) {
+    throw new PromoMaterialError('INVALID_STATE', '已发布或已下线图文模板不可关闭文末码位')
+  }
+}
+
 function seed(): PromoMaterialTemplate[] {
   const base: Omit<PromoMaterialTemplate, 'allowedActions' | 'mockOnly' | 'partnerOperations' | 'composedAssetForbidden' | 'videoDeliveryMode' | 'h5RouteReady' | 'h5RouteNote' | 'articleContent' | 'qrSlotAtEnd'>[] = [
     {
       materialId: 'pm-image-poster-1',
       title: '联创招募海报 A',
       type: 'image',
-      categoryId: 'image-cat-1',
-      categoryName: '营销海报',
+      categoryId: 'img-poster',
+      categoryName: '宣传海报',
       status: 'PUBLISHED',
       coverUrl: 'https://picsum.photos/seed/pm-poster-a/400/400',
       mediaUrl: 'https://picsum.photos/seed/pm-poster-a/800/1200',
@@ -119,7 +156,7 @@ function seed(): PromoMaterialTemplate[] {
       qrRegion: { x: 0.7, y: 0.75, width: 0.2, height: 0.2 },
       mediaWidth: 800,
       mediaHeight: 1200,
-      shareUrlTemplate: 'https://example.local/invite?code={inviteCode}',
+      shareUrlTemplate: DEFAULT_SHARE_URL_TEMPLATE,
       version: 2,
       updatedAt: stamp(120),
       publishedAt: stamp(200),
@@ -128,8 +165,8 @@ function seed(): PromoMaterialTemplate[] {
       materialId: 'pm-image-draft-1',
       title: '暑期课封面模板（草稿）',
       type: 'image',
-      categoryId: 'image-cat-2',
-      categoryName: '课程封面模板',
+      categoryId: 'img-qr',
+      categoryName: '二维码图',
       status: 'DRAFT',
       coverUrl: 'https://picsum.photos/seed/pm-cover-draft/400/400',
       mediaUrl: 'https://picsum.photos/seed/pm-cover-draft/900/900',
@@ -138,7 +175,7 @@ function seed(): PromoMaterialTemplate[] {
       qrRegion: null,
       mediaWidth: 900,
       mediaHeight: 900,
-      shareUrlTemplate: 'https://example.local/invite?code={inviteCode}',
+      shareUrlTemplate: DEFAULT_SHARE_URL_TEMPLATE,
       version: 1,
       updatedAt: stamp(40),
       publishedAt: null,
@@ -147,8 +184,8 @@ function seed(): PromoMaterialTemplate[] {
       materialId: 'pm-image-offline-1',
       title: '旧版门店物料',
       type: 'image',
-      categoryId: 'image-cat-1',
-      categoryName: '营销海报',
+      categoryId: 'img-poster',
+      categoryName: '宣传海报',
       status: 'OFFLINE',
       coverUrl: 'https://picsum.photos/seed/pm-offline/400/400',
       mediaUrl: 'https://picsum.photos/seed/pm-offline/800/1000',
@@ -157,7 +194,7 @@ function seed(): PromoMaterialTemplate[] {
       qrRegion: { x: 0.1, y: 0.7, width: 0.2, height: 0.2 },
       mediaWidth: 800,
       mediaHeight: 1000,
-      shareUrlTemplate: 'https://example.local/invite?code={inviteCode}',
+      shareUrlTemplate: DEFAULT_SHARE_URL_TEMPLATE,
       version: 3,
       updatedAt: stamp(800),
       publishedAt: stamp(900),
@@ -166,8 +203,8 @@ function seed(): PromoMaterialTemplate[] {
       materialId: 'pm-article-1',
       title: '如何邀请下级合伙人',
       type: 'article',
-      categoryId: 'article-cat-1',
-      categoryName: '干货图文',
+      categoryId: 'art-notice',
+      categoryName: '平台公告',
       status: 'PUBLISHED',
       coverUrl: 'https://picsum.photos/seed/pm-article/400/300',
       mediaUrl: 'https://picsum.photos/seed/pm-article/800/600',
@@ -176,7 +213,7 @@ function seed(): PromoMaterialTemplate[] {
       qrRegion: null,
       mediaWidth: 800,
       mediaHeight: 600,
-      shareUrlTemplate: 'https://example.local/article/invite?code={inviteCode}',
+      shareUrlTemplate: DEFAULT_SHARE_URL_TEMPLATE,
       version: 1,
       updatedAt: stamp(300),
       publishedAt: stamp(310),
@@ -185,8 +222,8 @@ function seed(): PromoMaterialTemplate[] {
       materialId: 'pm-article-draft-1',
       title: '招商图文（草稿无码位）',
       type: 'article',
-      categoryId: 'article-cat-2',
-      categoryName: '政策说明',
+      categoryId: 'art-course',
+      categoryName: '课程介绍',
       status: 'DRAFT',
       coverUrl: 'https://picsum.photos/seed/pm-article-draft/400/300',
       mediaUrl: 'https://picsum.photos/seed/pm-article-draft/800/600',
@@ -195,7 +232,7 @@ function seed(): PromoMaterialTemplate[] {
       qrRegion: null,
       mediaWidth: 800,
       mediaHeight: 600,
-      shareUrlTemplate: 'https://example.local/article/invite?code={inviteCode}',
+      shareUrlTemplate: DEFAULT_SHARE_URL_TEMPLATE,
       version: 1,
       updatedAt: stamp(25),
       publishedAt: null,
@@ -204,8 +241,8 @@ function seed(): PromoMaterialTemplate[] {
       materialId: 'pm-video-1',
       title: '品牌宣传片 · 互动 H5',
       type: 'video',
-      categoryId: 'video-cat-1',
-      categoryName: '宣传视频',
+      categoryId: 'vid-intro',
+      categoryName: '平台介绍',
       status: 'PUBLISHED',
       coverUrl: 'https://picsum.photos/seed/pm-video/400/300',
       mediaUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
@@ -214,7 +251,7 @@ function seed(): PromoMaterialTemplate[] {
       qrRegion: null,
       mediaWidth: 1280,
       mediaHeight: 720,
-      shareUrlTemplate: 'https://example.local/h5/video?code={inviteCode}',
+      shareUrlTemplate: DEFAULT_SHARE_URL_TEMPLATE,
       version: 1,
       updatedAt: stamp(50),
       publishedAt: stamp(55),
@@ -223,8 +260,8 @@ function seed(): PromoMaterialTemplate[] {
       materialId: 'pm-video-draft-1',
       title: '学员案例剪辑（草稿）',
       type: 'video',
-      categoryId: 'video-cat-2',
-      categoryName: '学员案例',
+      categoryId: 'vid-course',
+      categoryName: '课程视频',
       status: 'DRAFT',
       coverUrl: 'https://picsum.photos/seed/pm-video-draft/400/300',
       mediaUrl: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4',
@@ -233,7 +270,7 @@ function seed(): PromoMaterialTemplate[] {
       qrRegion: null,
       mediaWidth: 1280,
       mediaHeight: 720,
-      shareUrlTemplate: 'https://example.local/h5/video?code={inviteCode}',
+      shareUrlTemplate: DEFAULT_SHARE_URL_TEMPLATE,
       version: 1,
       updatedAt: stamp(20),
       publishedAt: null,
@@ -323,9 +360,9 @@ function summarize(items: PromoMaterialTemplate[]) {
     draft: items.filter((i) => i.status === 'DRAFT').length,
     published: items.filter((i) => i.status === 'PUBLISHED').length,
     offline: items.filter((i) => i.status === 'OFFLINE').length,
-    imageWithRegion: items.filter((i) => i.type === 'image' && i.qrRegion).length,
-    videoH5: items.filter((i) => i.type === 'video').length,
-    missingQrRegion: items.filter((i) => (i.type === 'image' && !i.qrRegion) || (i.type === 'article' && !i.qrSlotAtEnd)).length,
+    imageWithRegion: items.filter((i) => i.type === 'image' && isValidQrRegion(i.qrRegion)).length,
+    videoH5: items.filter((i) => i.type === 'video' && i.videoDeliveryMode === 'INTERACTIVE_H5').length,
+    missingQrRegion: items.filter((i) => i.type === 'image' && !isValidQrRegion(i.qrRegion)).length,
   }
 }
 
@@ -337,9 +374,20 @@ export function mockPromoMaterialCatalog(): PromoMaterialCatalog {
       { id: 'article', label: '图文素材' },
       { id: 'video', label: '视频素材' },
     ],
+    statuses: [
+      { value: 'DRAFT', label: '草稿' },
+      { value: 'PUBLISHED', label: '已发布' },
+      { value: 'OFFLINE', label: '已下线' },
+    ],
     composeGapNote: COMPOSE_GAP,
     videoH5GapNote: VIDEO_H5_GAP,
     pendingPolicy: { dedicatedWebViewRoutePending: true, clientSideComposeForbidden: true },
+    h5PublicOrigin: DEFAULT_H5_PUBLIC_ORIGIN,
+    inviteUrlTemplateDefault: DEFAULT_SHARE_URL_TEMPLATE,
+    shareUrlTemplateDefault: DEFAULT_SHARE_URL_TEMPLATE,
+    articleContentUrlTemplate: DEFAULT_ARTICLE_CONTENT_URL_TEMPLATE,
+    videoContentUrlTemplate: DEFAULT_VIDEO_CONTENT_URL_TEMPLATE,
+    h5RouteReady: false,
     mockOnly: true,
   }
 }
@@ -359,6 +407,11 @@ export function mockPromoMaterialList(query: PromoMaterialQuery): PromoMaterialL
         r.materialId.toLowerCase().includes(kw),
     )
   }
+  rows.sort((a, b) => {
+    const byUpdated = b.updatedAt.localeCompare(a.updatedAt)
+    if (byUpdated !== 0) return byUpdated
+    return b.materialId.localeCompare(a.materialId)
+  })
   const total = rows.length
   const start = Math.max(0, (query.page - 1) * query.pageSize)
   const items = rows.slice(start, start + query.pageSize).map((r) => withDerived(r))
@@ -367,7 +420,7 @@ export function mockPromoMaterialList(query: PromoMaterialQuery): PromoMaterialL
     total,
     page: query.page,
     pageSize: query.pageSize,
-    summary: summarize(state.items),
+    summary: summarize(rows),
   }
 }
 
@@ -410,7 +463,7 @@ export function mockPromoMaterialMutate(
     if (!mutation.materialId) {
       if (mutation.version !== 0) throw new PromoMaterialError('INVALID_INPUT', '新建模板 version 须为 0')
       const created = withDerived({
-        materialId: `pm-${mutation.type}-${crypto.randomUUID().slice(0, 8)}`,
+        materialId: `pm_${crypto.randomUUID().replace(/-/g, '').slice(0, 12)}`,
         title,
         type: mutation.type,
         categoryId: mutation.categoryId,
@@ -428,7 +481,7 @@ export function mockPromoMaterialMutate(
         videoDeliveryMode: mutation.type === 'video' ? 'INTERACTIVE_H5' : null,
         h5RouteReady: false,
         h5RouteNote: mutation.type === 'video' ? VIDEO_H5_GAP : '',
-        shareUrlTemplate: mutation.shareUrlTemplate.trim() || 'https://example.local/invite?code={inviteCode}',
+        shareUrlTemplate: normalizeShareUrlTemplate(mutation.shareUrlTemplate),
         partnerOperations: [],
         composedAssetForbidden: true,
         version: 1,
@@ -472,7 +525,8 @@ export function mockPromoMaterialMutate(
       }
       row.mediaWidth = mutation.mediaWidth
       row.mediaHeight = mutation.mediaHeight
-      row.shareUrlTemplate = mutation.shareUrlTemplate.trim() || row.shareUrlTemplate
+      row.shareUrlTemplate = normalizeShareUrlTemplate(mutation.shareUrlTemplate, row.shareUrlTemplate)
+      assertStillPublishable(row)
       row.updatedAt = nowIso()
       row.version += 1
       const updated = withDerived(row)

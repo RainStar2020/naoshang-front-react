@@ -7,7 +7,6 @@ import {
   Drawer,
   Input,
   Modal,
-  Radio,
   Select,
   Space,
   Table,
@@ -165,6 +164,10 @@ export default function Withdrawals() {
   }, [detailId, loadDetail])
 
   const openMutate = (row: WithdrawalApplication, action: WithdrawalMutation['action']) => {
+    if (!row.withdrawalId) {
+      message.error('缺少兑换申请 ID，无法提交')
+      return
+    }
     setSubmitError('')
     setReason('')
     setReceipt('SUCCESS')
@@ -205,9 +208,7 @@ export default function Withdrawals() {
           ? '已同意，进入待打款回执（非银行已到账）'
           : result.action === 'reject'
             ? '已拒绝（余额退回由钱包服务处理）'
-            : receipt === 'SUCCESS'
-              ? '已登记成功回执'
-              : '已登记失败回执，可再次登记',
+            : '已确认结算（平台仅记账，非银行到账）',
       )
       setPending(null)
       await loadList()
@@ -344,7 +345,7 @@ export default function Withdrawals() {
       : pending?.action === 'reject'
         ? '拒绝提现'
         : pending?.action === 'register-receipt'
-          ? '登记打款回执（非前端执行打款）'
+          ? '确认结算（线下已打款到账）'
           : ''
 
   return (
@@ -564,19 +565,9 @@ export default function Withdrawals() {
       >
         <Space direction="vertical" style={{ width: '100%' }} size={12}>
           {pending?.action === 'register-receipt' && (
-            <>
-              <Radio.Group value={receipt} onChange={(e) => setReceipt(e.target.value)}>
-                <Radio value="SUCCESS">成功回执</Radio>
-                <Radio value="FAILED">失败回执</Radio>
-              </Radio.Group>
-              {receipt === 'SUCCESS' && (
-                <Input
-                  placeholder="凭证 URL（可空，将使用 Mock 占位）"
-                  value={voucherUrl}
-                  onChange={(e) => setVoucherUrl(e.target.value)}
-                />
-              )}
-            </>
+            <Typography.Paragraph type="secondary" style={{ marginBottom: 0 }}>
+              确认后平台只做结算记账，不会发起银行打款。当前接口没有失败回执动作。
+            </Typography.Paragraph>
           )}
           <Input.TextArea
             rows={3}

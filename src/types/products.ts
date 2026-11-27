@@ -21,7 +21,7 @@ export const fulfillmentTypeLabels: Record<FulfillmentType, string> = {
   COLUMN_ACCESS: '专栏',
 }
 export interface ProductDraft { productId: string; categoryId: string; title: string; summary: string; coverUrl: string; carouselUrls: string[]; content: RichContent; fulfillmentType: FulfillmentType; requiresMember: boolean; pricePresentation: 'standard-only' | 'tiered'; costAmount: number; originalAmount: number | null; standardAmount: number; activityAmount: number | null; memberPrices: ProductPriceTier[]; rolePrices: ProductPriceTier[]; specGroups: ProductSpecGroup[]; skus: ProductSku[] }
-export interface ManagedProduct { draft: ProductDraft; version: number; status: 'draft' | 'on-sale' | 'off-sale'; publication: { revision: number; publishedAt: string; value: ProductDraft } | null }
+export interface ManagedProduct { draft: ProductDraft; version: number; status: 'draft' | 'on-sale' | 'off-sale'; publication: { revision: number; publishedAt: string; value: ProductDraft } | null; hasUnpublishedChanges?: boolean }
 export interface ProductAudit { operationId: string; targetId: string; action: ProductMutation['action']; reason: string; requestId: string; operatorName: string; beforeVersion: number; afterVersion: number; occurredAt: string }
 export interface ProductCatalog { categories: ProductCategory[]; types: ProductType[]; products: ManagedProduct[]; audit: ProductAudit[] }
 export type ProductMutation = { version: number; reason: string; idempotencyKey: string } & (

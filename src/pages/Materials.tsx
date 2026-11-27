@@ -25,6 +25,7 @@ import { useAuth } from '../auth/AuthProvider'
 import { hasPermission } from '../auth/access'
 import { promoMaterialService } from '../services/promo-materials'
 import {
+  DEFAULT_SHARE_URL_TEMPLATE,
   PromoMaterialError,
   type PromoMaterialAction,
   type PromoMaterialCatalog,
@@ -64,7 +65,24 @@ const typeLabel: Record<PromoMaterialType, string> = {
   video: '视频',
 }
 
-const DEFAULT_SHARE_TEMPLATE = 'https://example.local/invite?code={inviteCode}'
+function defaultShareTemplate(catalog?: PromoMaterialCatalog | null) {
+  const fromInvite = catalog?.inviteUrlTemplateDefault?.trim()
+  const fromShare = catalog?.shareUrlTemplateDefault?.trim()
+  return fromInvite || fromShare || DEFAULT_SHARE_URL_TEMPLATE
+}
+
+function partnerOpsLabel(row: PromoMaterialTemplate): string {
+  const ops = row.partnerOperations ?? []
+  if (!ops.length) return '（未发布）'
+  const text = ops.join(', ')
+  if (row.type === 'article' || row.type === 'video') {
+    return `${text}（copy-link 对象是内容页链，不是邀请注册链）`
+  }
+  return text
+}
+
+const PROMO_IMAGE_TYPES = new Set(['image/png', 'image/jpeg', 'image/jpg'])
+const PROMO_IMAGE_MAX_BYTES = 10 * 1024 * 1024
 
 function regionStyle(region: QrFillRegion): CSSProperties {
   return {
@@ -293,11 +311,11 @@ const pageMeta: Record<PromoMaterialType, { title: string; subtitle: string }> =
   },
   article: {
     title: '图文素材',
-    subtitle: '维护图文模板；正文末尾启用唯一二维码预留位后可发布。',
+    subtitle: '维护图文模板；正文末尾启用唯一二维码预留位后可发布。对外分享走内容页，邀请注册链只表示二维码指向的注册页。',
   },
   video: {
     title: '视频素材',
-    subtitle: '维护视频互动 / H5 模板。',
+    subtitle: '维护视频互动 H5 模板，不烧录二维码。对外分享走内容页；邀请注册链只表示二维码指向的注册页。',
   },
 }
 
@@ -429,7 +447,7 @@ export default function Materials() {
         summary: '',
         mediaWidth: undefined,
         mediaHeight: undefined,
-        shareUrlTemplate: DEFAULT_SHARE_TEMPLATE,
+        shareUrlTemplate: defaultShareTemplate(catalog),
         reason: '',
       })
       resetImageDraftState()
@@ -438,22 +456,17 @@ export default function Materials() {
       setCreateStep('info')
       return
     }
-    const defaults: Record<'article' | 'video', { w: number; h: number; media: string; cover: string }> = {
-      article: { w: 800, h: 600, media: 'https://picsum.photos/seed/new-article/800/600', cover: 'https://picsum.photos/seed/new-article/400/300' },
-      video: { w: 1280, h: 720, media: 'https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4', cover: 'https://picsum.photos/seed/new-video/400/300' },
-    }
-    const d = defaults[t]
     form.setFieldsValue({
       title: '',
       type: t,
       categoryId: catalog?.categories.find((c) => c.type === t)?.categoryId,
-      coverUrl: d.cover,
-      mediaUrl: d.media,
-      posterUrl: t === 'video' ? 'https://picsum.photos/seed/new-video-p/800/450' : '',
+      coverUrl: '',
+      mediaUrl: '',
+      posterUrl: '',
       summary: '',
-      mediaWidth: d.w,
-      mediaHeight: d.h,
-      shareUrlTemplate: DEFAULT_SHARE_TEMPLATE,
+      mediaWidth: undefined,
+      mediaHeight: undefined,
+      shareUrlTemplate: defaultShareTemplate(catalog),
       reason: '',
     })
     setArticleContent(emptyContent())
@@ -508,12 +521,13 @@ export default function Materials() {
   }
 
   async function applyLocalImage(file: File) {
-    if (!file.type.startsWith('image/')) {
-      message.error('仅支持图片文件')
+    const contentType = file.type === 'image/jpg' ? 'image/jpeg' : file.type
+    if (!PROMO_IMAGE_TYPES.has(contentType)) {
+      message.error('底图仅支持 PNG 或 JPEG')
       return
     }
-    if (file.size > 8 * 1024 * 1024) {
-      message.error('单张建议不超过 8MB')
+    if (file.size > PROMO_IMAGE_MAX_BYTES) {
+      message.error('底图大小不能超过 10MB')
       return
     }
     setUploadBusy(true)
@@ -544,12 +558,14 @@ export default function Materials() {
     try {
       const file = await dataUrlToFile(rawUrl, 'promo-material-base')
       const asset = await promoMaterialService.upload(token, file)
-      return asset.url || asset.previewUrl
+      const url = asset.url || asset.previewUrl
+      if (!url || isLocalMediaUrl(url)) {
+        throw new Error('上传完成未返回已入库的资产地址')
+      }
+      return url
     } catch (err) {
       if (isAssetsUploadUnavailableError(err)) {
-        // Mock / 缺口：保留本地 data URL，便于草稿联调；真实环境会在提示里说明。
-        message.warning(ASSETS_UPLOAD_UNAVAILABLE_MESSAGE)
-        return rawUrl
+        throw new Error(ASSETS_UPLOAD_UNAVAILABLE_MESSAGE)
       }
       throw err
     }
@@ -611,7 +627,7 @@ export default function Materials() {
           summary: values.summary ?? '',
           mediaWidth: values.mediaWidth,
           mediaHeight: values.mediaHeight,
-          shareUrlTemplate: values.shareUrlTemplate || DEFAULT_SHARE_TEMPLATE,
+          shareUrlTemplate: values.shareUrlTemplate || defaultShareTemplate(catalog),
           articleContent: t === 'article' ? articleContent : null,
           qrSlotAtEnd: t === 'article' ? qrSlotAtEnd : false,
         }
@@ -629,7 +645,7 @@ export default function Materials() {
           summary: values.summary ?? '',
           mediaWidth: values.mediaWidth,
           mediaHeight: values.mediaHeight,
-          shareUrlTemplate: values.shareUrlTemplate || DEFAULT_SHARE_TEMPLATE,
+          shareUrlTemplate: values.shareUrlTemplate || defaultShareTemplate(catalog),
           articleContent: t === 'article' ? articleContent : null,
           qrSlotAtEnd: t === 'article' ? qrSlotAtEnd : false,
         }
@@ -706,7 +722,7 @@ export default function Materials() {
                 summary: values.summary ?? '',
                 mediaWidth: size.width,
                 mediaHeight: size.height,
-                shareUrlTemplate: editing.shareUrlTemplate || DEFAULT_SHARE_TEMPLATE,
+                shareUrlTemplate: editing.shareUrlTemplate || defaultShareTemplate(catalog),
                 articleContent: null,
                 qrSlotAtEnd: false,
               }
@@ -724,7 +740,7 @@ export default function Materials() {
                 summary: values.summary ?? '',
                 mediaWidth: size.width,
                 mediaHeight: size.height,
-                shareUrlTemplate: DEFAULT_SHARE_TEMPLATE,
+                shareUrlTemplate: defaultShareTemplate(catalog),
                 articleContent: null,
                 qrSlotAtEnd: false,
               }
@@ -780,8 +796,14 @@ export default function Materials() {
 
   function publishHint(row: PromoMaterialTemplate) {
     if (row.type === 'image') return '图片须已框选唯一正方形二维码区。发布后合伙人可上传码并由服务端合成；本页不生成终图。'
-    if (row.type === 'article') return '图文须已启用末尾唯一二维码预留位。发布后不在前端合成终图。'
-    return '视频将以互动 H5 交付（不烧录二维码）；专用 web-view 路由仍为联调缺口，不降低模板配置完成度。'
+    if (row.type === 'article') {
+      return '图文须已启用末尾唯一二维码预留位。发布后合伙人可先上传码再生成内容页链接；邀请注册链不是对外分享地址。本页不合成终图。'
+    }
+    const gap = catalog?.videoH5GapNote || row.h5RouteNote
+    const suffix = '该缺口不阻止总部发布。未就绪时合伙人还不能生成视频内容页链接。'
+    return gap
+      ? `${gap} ${suffix}`
+      : `视频将以互动 H5 交付（不烧录二维码）。${suffix}`
   }
 
   function actionButton(row: PromoMaterialTemplate, action: PromoMaterialAction) {
@@ -870,8 +892,47 @@ export default function Materials() {
 
         <Alert type="warning" showIcon message="当前模块功能正在开发中" />
 
-
-
+      {catalog && (
+        <Card size="small" title="链接口径（目录）">
+          <Descriptions column={1} size="small" bordered>
+            <Descriptions.Item label="H5 源站">{catalog.h5PublicOrigin || '—'}</Descriptions.Item>
+            <Descriptions.Item label="邀请注册链默认模板">
+              <div>
+                <Typography.Text code style={{ whiteSpace: 'normal' }}>
+                  {catalog.inviteUrlTemplateDefault || catalog.shareUrlTemplateDefault || '—'}
+                </Typography.Text>
+                <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0' }}>
+                  这是二维码指向的注册邀请页，不是图文/视频对外分享结果。
+                </Typography.Paragraph>
+              </div>
+            </Descriptions.Item>
+            {(type === 'article' || type === 'video' || type === 'image') && (
+              <>
+                <Descriptions.Item label="图文内容页模板">
+                  <Typography.Text code style={{ whiteSpace: 'normal' }}>
+                    {catalog.articleContentUrlTemplate || '—'}
+                  </Typography.Text>
+                </Descriptions.Item>
+                <Descriptions.Item label="视频内容页模板">
+                  <Typography.Text code style={{ whiteSpace: 'normal' }}>
+                    {catalog.videoContentUrlTemplate || '—'}
+                  </Typography.Text>
+                </Descriptions.Item>
+              </>
+            )}
+            <Descriptions.Item label="视频内容页路由就绪">{catalog.h5RouteReady ? '是' : '否'}</Descriptions.Item>
+          </Descriptions>
+          {!catalog.h5RouteReady && (
+            <Alert
+              type="info"
+              showIcon
+              style={{ marginTop: 12 }}
+              message={catalog.videoH5GapNote || '互动 H5 内容页尚未就绪。'}
+              description="未就绪时合伙人还不能生成视频内容页链接。该缺口不阻止总部发布视频。此项由服务端按页面是否已部署给出，不是编辑器里的手填开关。"
+            />
+          )}
+        </Card>
+      )}
 
       {summary && (
         <Card size="small">
@@ -882,14 +943,10 @@ export default function Materials() {
               { key: 'published', label: '已发布', value: summary.published },
               { key: 'offline', label: '已下线', value: summary.offline },
               ...(type === 'image'
-                ? [{ key: 'imageWithRegion', label: '图片已框选区', value: summary.imageWithRegion }]
-                : []),
-              ...(type === 'image' || type === 'article'
-                ? [{
-                    key: 'missingQrRegion',
-                    label: type === 'image' ? '缺区/缺码位' : '缺码位',
-                    value: summary.missingQrRegion,
-                  }]
+                ? [
+                    { key: 'imageWithRegion', label: '图片已框选区', value: summary.imageWithRegion },
+                    { key: 'missingQrRegion', label: '缺码区', value: summary.missingQrRegion },
+                  ]
                 : []),
               ...(type === 'video'
                 ? [{ key: 'videoH5', label: '视频 H5', value: summary.videoH5 }]
@@ -921,11 +978,11 @@ export default function Materials() {
             allowClear
             placeholder="状态"
             style={{ width: 140 }}
-            options={[
+            options={(catalog?.statuses ?? [
               { value: 'DRAFT', label: '草稿' },
               { value: 'PUBLISHED', label: '已发布' },
               { value: 'OFFLINE', label: '已下线' },
-            ]}
+            ]).map((s) => ({ value: s.value, label: s.label }))}
             onChange={(v) => { setPage(1); setStatus(v) }}
           />
           <Button onClick={() => void loadList()}>刷新</Button>
@@ -998,8 +1055,22 @@ export default function Materials() {
               <Descriptions.Item label="状态">{statusLabel[detail.template.status]}</Descriptions.Item>
               <Descriptions.Item label="分类">{detail.template.categoryName}</Descriptions.Item>
               <Descriptions.Item label="摘要">{detail.template.summary || '—'}</Descriptions.Item>
-              <Descriptions.Item label="分享模板">{detail.template.shareUrlTemplate}</Descriptions.Item>
-              <Descriptions.Item label="合伙人操作">{(detail.template.partnerOperations ?? []).join(', ') || '（未发布）'}</Descriptions.Item>
+              <Descriptions.Item label="邀请注册链模板">
+                <div>
+                  <Typography.Text code style={{ whiteSpace: 'normal' }}>{detail.template.shareUrlTemplate}</Typography.Text>
+                  <Typography.Paragraph type="secondary" style={{ margin: '8px 0 0' }}>
+                    这是二维码指向的注册邀请页，不是图文/视频对外分享结果。
+                  </Typography.Paragraph>
+                </div>
+              </Descriptions.Item>
+              {detail.template.type !== 'image' && catalog && (
+                <Descriptions.Item label={detail.template.type === 'video' ? '视频内容页模板' : '图文内容页模板'}>
+                  <Typography.Text code style={{ whiteSpace: 'normal' }}>
+                    {detail.template.type === 'video' ? catalog.videoContentUrlTemplate : catalog.articleContentUrlTemplate}
+                  </Typography.Text>
+                </Descriptions.Item>
+              )}
+              <Descriptions.Item label="合伙人操作">{partnerOpsLabel(detail.template)}</Descriptions.Item>
               <Descriptions.Item label="合图禁止">{detail.template.composedAssetForbidden ? '是（仅服务端）' : '否'}</Descriptions.Item>
               {detail.template.type === 'article' && (
                 <Descriptions.Item label="末尾码位">{detail.template.qrSlotAtEnd ? '已启用' : '未启用'}</Descriptions.Item>
@@ -1007,7 +1078,7 @@ export default function Materials() {
               {detail.template.type === 'video' && (
                 <>
                   <Descriptions.Item label="视频交付">{detail.template.videoDeliveryMode}</Descriptions.Item>
-                  <Descriptions.Item label="H5 路由就绪">{detail.template.h5RouteReady ? '是' : '否（联调缺口，不降低配置完成度）'}</Descriptions.Item>
+                  <Descriptions.Item label="视频内容页路由就绪">{detail.template.h5RouteReady ? '是' : '否'}</Descriptions.Item>
                 </>
               )}
               <Descriptions.Item label="版本">{detail.template.version}</Descriptions.Item>
@@ -1037,6 +1108,14 @@ export default function Materials() {
             {detail.template.type === 'video' && (
               <Card size="small" title="互动 H5 模板布局预览（非烧录发布）">
                 <VideoH5Preview mediaUrl={detail.template.mediaUrl} posterUrl={detail.template.posterUrl} />
+                {!detail.template.h5RouteReady && (
+                  <Alert
+                    type="info"
+                    showIcon
+                    style={{ marginTop: 8 }}
+                    message={detail.videoH5GapNote || detail.template.h5RouteNote || catalog?.videoH5GapNote || '互动 H5 内容页尚未就绪，不阻止总部发布。未就绪时合伙人还不能生成视频内容页链接。'}
+                  />
+                )}
               </Card>
             )}
 
@@ -1114,7 +1193,7 @@ export default function Materials() {
                   <Space direction="vertical" style={{ width: '100%' }}>
                     <Upload
                       showUploadList={false}
-                      accept="image/png,image/jpeg,image/webp"
+                      accept="image/png,image/jpeg"
                       beforeUpload={(file) => {
                         void applyLocalImage(file)
                         return false
@@ -1123,7 +1202,7 @@ export default function Materials() {
                       <Button loading={uploadBusy}>{imagePreviewUrl ? '重新选择图片' : '选择本地图片'}</Button>
                     </Upload>
                     <Typography.Text type="secondary">
-                      支持 PNG/JPG/WebP；选图后本地预览，提交时再走上传接口。宽高自动读取，无需手填。
+                      仍接受 PNG/JPEG，最大 10MB。需要合图的底图请上传 PNG；JPEG 能过预检，但本期合图未交付。本地仅作预览，保存前走受控上传；不要把本地预览当作已入库。
                     </Typography.Text>
                     {imagePreviewUrl && (
                       <div style={{ border: '1px solid #e5eaf3', borderRadius: 8, overflow: 'hidden', maxWidth: 360 }}>
@@ -1173,9 +1252,13 @@ export default function Materials() {
               label={activeType === 'video' ? '视频 URL' : '封面图/头图 URL'}
               rules={[{ required: true, whitespace: true }]}
             >
-              <Input placeholder="粘贴可预览 URL" />
+              <Input placeholder="请填写可访问的链接（第一期允许直接填 URL）" />
             </Form.Item>
-            <Form.Item name="coverUrl" label="列表封面 URL">
+            <Form.Item
+              name="coverUrl"
+              label="列表封面 URL"
+              rules={activeType === 'video' ? [{ required: true, whitespace: true, message: '请填写列表封面 URL' }] : undefined}
+            >
               <Input />
             </Form.Item>
             {activeType === 'video' && (
@@ -1194,9 +1277,26 @@ export default function Materials() {
                 <InputNumber min={1} />
               </Form.Item>
             </Space>
-            <Form.Item name="shareUrlTemplate" label="分享链接模板">
-              <Input />
+            <Form.Item
+              name="shareUrlTemplate"
+              label="邀请注册链模板"
+              extra="须包含 {inviteCode}。这是二维码指向的注册邀请页，不是图文/视频对外分享结果。不要使用示例域名。"
+            >
+              <Input placeholder={defaultShareTemplate(catalog)} />
             </Form.Item>
+            {activeType !== 'image' && catalog && (
+              <Alert
+                type="info"
+                showIcon
+                style={{ marginBottom: 16 }}
+                message="图文/视频对外分享走内容页，不使用上面的邀请注册链。"
+                description={(
+                  <Typography.Text code style={{ whiteSpace: 'normal' }}>
+                    {activeType === 'video' ? catalog.videoContentUrlTemplate : catalog.articleContentUrlTemplate}
+                  </Typography.Text>
+                )}
+              />
+            )}
 
             {activeType === 'article' && (
               <div style={{ marginBottom: 16 }}>
@@ -1217,9 +1317,14 @@ export default function Materials() {
             {activeType === 'video' && (
               <Card size="small" title="互动 H5 布局预览" style={{ marginBottom: 16 }}>
                 <VideoH5Preview mediaUrl={watchedMediaUrl || ''} posterUrl={watchedPosterUrl} />
-                <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 0 }}>
+                <Typography.Paragraph type="secondary" style={{ marginTop: 8, marginBottom: 8 }}>
                   中间视频区 + 右侧固定聊天框按钮；点开区域展示用户二维码，不烧录进 MP4。
                 </Typography.Paragraph>
+                <Alert
+                  type="info"
+                  showIcon
+                  message={catalog?.videoH5GapNote || '互动 H5 内容页尚未就绪。该缺口不阻止总部发布；未就绪时合伙人还不能生成视频内容页链接。'}
+                />
               </Card>
             )}
 

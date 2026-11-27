@@ -6,19 +6,17 @@ function mapDraft(raw: unknown): ProductDraft {
   const r = record(raw)
   const skus = arr(r.skus).map((s) => {
     const sku = record(s)
+    // 后端契约：金额一律「元」，*Amount 与 *Price 同单位，统一按元换算
     const amountRaw = sku.amount ?? sku.price ?? sku.standardPrice
-    const amount = num(amountRaw)
     return {
       id: str(sku.id || sku.skuId, `sku-${Math.random().toString(36).slice(2, 8)}`),
       label: str(sku.label || sku.name, '默认规格'),
       specs: (record(sku.specs) as Record<string, string>) || {},
-      amount: amount >= 1000 && Number.isInteger(amount) && !('price' in sku) ? amount : yuanToFen(amountRaw),
+      amount: yuanToFen(amountRaw),
       stock: num(sku.stock, 0),
     }
   })
-  const amountYuan = r.standardPrice ?? r.price ?? r.standardAmount
-  const standardNum = num(r.standardAmount || amountYuan)
-  const standardAmount = ('standardAmount' in r && standardNum >= 1000) ? standardNum : yuanToFen(amountYuan)
+  const standardAmount = yuanToFen(r.standardAmount ?? r.standardPrice ?? r.price)
   return {
     productId: str(r.productId || r.id),
     categoryId: str(r.categoryId, 'default'),
@@ -39,19 +37,17 @@ function mapDraft(raw: unknown): ProductDraft {
     fulfillmentType: (str(r.fulfillmentType, 'PHYSICAL') as ProductDraft['fulfillmentType']),
     requiresMember: Boolean(r.requiresMember),
     pricePresentation: (str(r.pricePresentation, 'standard-only') as ProductDraft['pricePresentation']),
-    costAmount: ('costAmount' in r && num(r.costAmount) >= 1000) ? num(r.costAmount) : yuanToFen(r.costPrice ?? r.costAmount),
-    originalAmount: r.originalAmount == null && r.originalPrice == null ? null : (('originalAmount' in r && num(r.originalAmount) >= 1000) ? num(r.originalAmount) : yuanToFen(r.originalPrice ?? r.originalAmount)),
+    costAmount: yuanToFen(r.costAmount ?? r.costPrice),
+    originalAmount: r.originalAmount == null && r.originalPrice == null ? null : yuanToFen(r.originalAmount ?? r.originalPrice),
     standardAmount,
-    activityAmount: r.activityAmount == null && r.activityPrice == null ? null : (('activityAmount' in r && num(r.activityAmount) >= 1000) ? num(r.activityAmount) : yuanToFen(r.activityPrice ?? r.activityAmount)),
+    activityAmount: r.activityAmount == null && r.activityPrice == null ? null : yuanToFen(r.activityAmount ?? r.activityPrice),
     memberPrices: arr(r.memberPrices).map((t, i) => {
       const tier = record(t)
-      const a = num(tier.amount ?? tier.price)
-      return { id: str(tier.id, `m${i}`), label: str(tier.label, '会员价'), discountLabel: str(tier.discountLabel), amount: ('amount' in tier && a >= 1000) ? a : yuanToFen(tier.price ?? tier.amount) }
+      return { id: str(tier.id, `m${i}`), label: str(tier.label, '会员价'), discountLabel: str(tier.discountLabel), amount: yuanToFen(tier.amount ?? tier.price) }
     }),
     rolePrices: arr(r.rolePrices).map((t, i) => {
       const tier = record(t)
-      const a = num(tier.amount ?? tier.price)
-      return { id: str(tier.id, `r${i}`), label: str(tier.label, '角色价'), discountLabel: str(tier.discountLabel), amount: ('amount' in tier && a >= 1000) ? a : yuanToFen(tier.price ?? tier.amount) }
+      return { id: str(tier.id, `r${i}`), label: str(tier.label, '角色价'), discountLabel: str(tier.discountLabel), amount: yuanToFen(tier.amount ?? tier.price) }
     }),
     specGroups: arr(r.specGroups).map((g) => {
       const group = record(g)
@@ -74,11 +70,20 @@ function mapManaged(raw: unknown): ManagedProduct {
   const statusRaw = str(r.status || r.saleStatus, 'draft').toLowerCase()
   const status = ['on-sale', 'on_sale', 'onsale', 'published', 'on-shelf', 'on_shelf'].includes(statusRaw) ? 'on-sale'
     : ['off-sale', 'off_sale', 'offsale', 'unpublished', 'off-shelf', 'off_shelf'].includes(statusRaw) ? 'off-sale' : 'draft'
+  const publication = (() => {
+    if (r.publication) {
+      const p = cast<{ revision?: unknown; publishedAt?: unknown; value?: unknown }>(r.publication)
+      // 快照金额同样按「元」换算，保证「发布快照」预览与草稿一致
+      return { revision: num(p.revision, 1), publishedAt: str(p.publishedAt, ''), value: mapDraft(p.value ?? r.publication) }
+    }
+    return status === 'on-sale' ? { revision: 1, publishedAt: str(r.publishedAt || r.updatedAt, new Date().toISOString()), value: draft } : null
+  })()
   return {
     draft,
     version: num(r.version, 1),
     status,
-    publication: r.publication ? cast(r.publication) : (status === 'on-sale' ? { revision: 1, publishedAt: str(r.publishedAt || r.updatedAt, new Date().toISOString()), value: draft } : null),
+    publication,
+    hasUnpublishedChanges: typeof r.hasUnpublishedChanges === 'boolean' ? r.hasUnpublishedChanges : undefined,
   }
 }
 

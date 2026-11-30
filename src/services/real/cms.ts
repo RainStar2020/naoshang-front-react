@@ -119,13 +119,8 @@ export function mapCmsCatalog(raw: unknown): CmsCatalog {
 
 export async function realCmsCatalog() {
   try {
-    try {
-      const data = await unwrapData(await api.getCourseCmsCatalog())
-      return { ...mapCmsCatalog(data), mockOnly: false, source: 'course-cms' }
-    } catch {
-      const data = await unwrapData(await api.getCourseCatalog())
-      return { ...mapCmsCatalog(data), mockOnly: false, source: 'course-catalog' }
-    }
+    const data = await unwrapData(await api.getCourseCmsCatalog())
+    return { ...mapCmsCatalog(data), mockOnly: false, source: 'course-cms' }
   } catch (error) { return mapHqError(error, CmsError) }
 }
 

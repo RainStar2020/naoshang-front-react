@@ -102,9 +102,13 @@ export function mapHqError(error: unknown, DomainError: DomainErrorCtor, fallbac
   if (error instanceof Error && 'code' in error && !(error instanceof ApiError) && error.name !== 'Error') throw error
   if (error instanceof ApiError) {
     const mapped = typeof error.code === 'string'
-      ? (STRING_CODE_MAP[error.code] || 'INVALID_INPUT')
+      ? (STRING_CODE_MAP[error.code] || (error.code === 'ADMIN_LOGIN_MOVED' ? 'FORBIDDEN' : 'INVALID_INPUT'))
       : (CODE_MAP[error.code] || 'INVALID_INPUT')
-    throw new DomainError(mapped, error.message || fallbackMessage)
+    const forbidden = mapped === 'FORBIDDEN' || error.code === 40300 || error.code === 'FORBIDDEN' || error.status === 403
+    const defaultMessage = forbidden
+      ? '没有权限执行此操作，请在权限库中授权后再试'
+      : fallbackMessage
+    throw new DomainError(mapped, error.message || defaultMessage)
   }
   const message = error instanceof Error ? error.message : fallbackMessage
   throw new DomainError('INVALID_INPUT', message || fallbackMessage)

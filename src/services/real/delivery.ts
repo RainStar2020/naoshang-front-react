@@ -148,6 +148,9 @@ export async function realDeliveryMutate(input: DeliveryMutation) {
         idempotencyKey: input.idempotencyKey,
         version: (input as { version?: number }).version,
         deliveryMode: (input as { deliveryMode?: string }).deliveryMode,
+        ...((input as { deliveryLocked?: boolean }).deliveryLocked !== undefined
+          ? { deliveryLocked: (input as { deliveryLocked?: boolean }).deliveryLocked }
+          : {}),
       })
       await unwrapData(await api.postDeliveryPoliciesByProductIdMutate({ productId }, body as never))
       return realDeliveryCatalog()

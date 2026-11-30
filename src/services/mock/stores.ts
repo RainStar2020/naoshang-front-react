@@ -344,7 +344,8 @@ export function mockStoreMutate(input: StoreMutation, operator: HqAccount) {
         before: 'credentialSet=true', after: 'credentialSet=false',
         beforeVersion: input.version, afterVersion: after.assignment.version,
       })
-      return { detail: mockStoreDetail(input.storeId) }
+      const oneTimePassword = 'Once@' + input.coachId.replace(/[^a-zA-Z0-9]/g, '').slice(-8) + '9'
+      return { detail: mockStoreDetail(input.storeId), oneTimePassword, mustChangePassword: true }
     }
 
 

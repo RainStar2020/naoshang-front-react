@@ -10,7 +10,7 @@ export interface ManagedDeliveryOrder extends DeliveryOrder { allowedActions: De
 export interface DeliveryAudit { operationId: string; requestId: string; action: DeliveryMutation['action'] | 'confirm-delivery'; targetId: string; operatorId: string; operatorName: string; reason: string; before: string; after: string; beforeVersion: number; afterVersion: number; occurredAt: string }
 export interface DeliveryCatalog { policies: DeliveryPolicy[]; products: { productId: string; title: string; fulfillmentType: FulfillmentType; status: string }[]; stores: { storeId: string; name: string; active: boolean }[]; accounts: { accountId: string; nickname: string; phone: string }[]; orders: ManagedDeliveryOrder[]; audit: DeliveryAudit[] }
 export type DeliveryMutation = { version: number; reason: string; idempotencyKey: string } & (
- { action: 'save-policy'; productId: string; deliveryMode: DeliveryPolicyMode } |
+ { action: 'save-policy'; productId: string; deliveryMode: DeliveryPolicyMode; deliveryLocked?: boolean } |
  { action: 'change-delivery'; orderId: string; selectedStoreId: string } |
  { action: 'ship' | 'update-logistics'; orderId: string; logistics: DeliveryLogistics })
 export interface CheckoutDeliveryOptions { productId: string; accountId: string; productRevision: number; policyVersion: number; defaultStoreId: string | null; deliveryLocked: boolean; stores: { id: string; name: string }[] }

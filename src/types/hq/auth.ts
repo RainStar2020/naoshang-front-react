@@ -5,7 +5,7 @@ export interface AuthListQuery extends PaginationQuery { }
 export type AuthListResponse<T = unknown, S = unknown> = ApiResponse<PageData<T, S>>
 export type AuthDetailResponse<T = unknown> = ApiResponse<T>
 
-export interface Admin { adminId: string; username: string; displayName: string; role: 'admin' }
+export interface Admin { adminId: string; username: string; displayName: string; role: 'admin'; hqPermissions?: string[] }
 /** 局域网服务 /auth/me 实测返回，2026-10-28。 */
 export interface CurrentAdmin extends Admin {
   hqPermissions: string[]

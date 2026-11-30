@@ -51,16 +51,17 @@ export default function CourseCms() {
     cmsService.catalog(token).then(value => { if (alive) setCatalog(value) }).catch(err => { if (alive) setError(err instanceof Error ? err.message : 'CMS加载失败') }).finally(() => { if (alive) setLoading(false) })
     return () => { alive = false }
   }, [token, refresh])
-  const request = (input: CmsMutation) => { setPending({ ...input, idempotencyKey: crypto.randomUUID() }); setReason(''); setSubmitError(null); setBlocked(false) }
+  const request = (input: CmsMutation) => { setPending({ ...input, idempotencyKey: crypto.randomUUID() }); setReason(`后台内容维护：${input.action}`); setSubmitError(null); setBlocked(false) }
   const confirm = async () => {
     if (!pending) return
+    const nextReason = reason.trim()
+    if (!nextReason) { setSubmitError('请填写操作原因'); return }
     setSubmitting(true); setSubmitError(null)
     try {
-      
-await cmsService.mutate(token, { ...pending, reason: `后台内容维护：${pending.action}` })
+      await cmsService.mutate(token, { ...pending, reason: nextReason })
       setCatalog(await cmsService.catalog(token))
       setPending(null); setCourseEditor(null); setTierEditor(null)
-      messageApi.success('Mock操作已完成，操作记录已保存；尚未接通真实小程序API')
+      messageApi.success('操作已提交')
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : '结果未知，请保留原请求号重试')
       setBlocked(err instanceof CmsError && ['VERSION_CONFLICT', 'IDEMPOTENCY_CONFLICT'].includes(err.code))
@@ -93,10 +94,11 @@ await cmsService.mutate(token, { ...pending, reason: `后台内容维护：${pen
     {tierEditor && <CmsTierEditor tier={tierEditor === 'new' ? null : tierEditor} token={token} onClose={() => setTierEditor(null)} onSave={request} />}
     {preview && <CoursePreview course={preview} onClose={() => setPreview(null)} />}
     {tierPreview && <Modal open title={tierPreview.name} footer={null} onCancel={() => setTierPreview(null)}><Typography.Paragraph>{tierPreview.summary}</Typography.Paragraph>{tierPreview.coverUrl && <img src={cmsService.resolveAsset(tierPreview.coverUrl)} alt="会员等级封面" style={{ maxWidth: '100%' }} />}<ContentPreview value={tierPreview.benefits} resolveUrl={cmsService.resolveAsset} /></Modal>}
-    {pending && <Modal open title={labels[pending.action]} onCancel={() => { if (!submitting) setPending(null) }} onOk={() => void confirm()} okText="确认操作" cancelText="返回修改" confirmLoading={submitting} closable={!submitting} maskClosable={false} cancelButtonProps={{ disabled: submitting }} okButtonProps={{ disabled: blocked }}>
+    {pending && <Modal open title={labels[pending.action]} onCancel={() => { if (!submitting) setPending(null) }} onOk={() => void confirm()} okText="确认操作" cancelText="返回修改" confirmLoading={submitting} closable={!submitting} maskClosable={false} cancelButtonProps={{ disabled: submitting }} okButtonProps={{ disabled: blocked || !reason.trim() }}>
       <Typography.Paragraph>对象：{pending.action === 'save-course' ? pending.value.name : pending.action === 'save-tier' ? pending.value.name : catalog?.courses.find(course => course.draft.levelId === pending.targetId)?.draft.name}</Typography.Paragraph>
       {pendingCourse && <Typography.Paragraph>目标会员等级：{catalog?.tiers.find(tier => tier.membershipTierId === pendingCourse.membershipTierId)?.name}<br />章节数量：{pendingCourse.chapters.length}</Typography.Paragraph>}
       <Alert type={pending.action === 'offline' ? 'warning' : 'info'} message={pending.action === 'publish' ? '将当前草稿发布为新版本；等级归属变化会影响发布目录，请确认目标会员等级和章节内容。' : pending.action === 'offline' ? '下线后从可消费目录隐藏；保留历史发布快照、授权记录和学习进度。' : pending.action === 'save-course' ? '仅保存草稿，已发布版本保持不变。' : '保存会员等级展示配置，授权ID保持稳定。'} />
+      <Input.TextArea aria-label="操作原因" value={reason} onChange={event => setReason(event.target.value)} maxLength={200} showCount rows={3} placeholder="请填写操作原因" style={{ marginTop: 12 }} />
       {submitError && <Alert style={{ marginTop: 12 }} type="error" message={submitError} role="alert" />}
       {blocked && <Button onClick={() => { setPending(null); setCourseEditor(null); setTierEditor(null); setRefresh(value => value + 1) }}>关闭并刷新</Button>}
     </Modal>}

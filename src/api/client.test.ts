@@ -4,11 +4,13 @@ import {
   ApiError,
   apiClient,
   isLegacyApiFailure,
+  isStandardApiFailure,
   isV2Envelope,
   normalizeSuccessEnvelope,
   readTraceId,
   setApiToken,
   setApiTokenProvider,
+  setSessionExpiredHandler,
   shouldAttachApiVersion2,
 } from './client'
 import { postAuthLogin } from './auth'
@@ -138,31 +140,16 @@ describe('总部 API 请求层', () => {
   })
 })
 
-describe('HQ API v2 版本头与双契约', () => {
-  it('shouldAttachApiVersion2 仅匹配已接入模块的 GET', () => {
-    expect(shouldAttachApiVersion2({ method: 'get', url: '/materials' })).toBe(true)
-    expect(shouldAttachApiVersion2({ method: 'GET', url: '/users/u1' })).toBe(true)
-    expect(shouldAttachApiVersion2({ method: 'get', url: '/software-cards/batches' })).toBe(true)
-    expect(shouldAttachApiVersion2({ method: 'get', url: '/course/entitlements' })).toBe(true)
-    expect(shouldAttachApiVersion2({ method: 'get', url: '/trace/by-request/r1' })).toBe(true)
-    expect(shouldAttachApiVersion2({ method: 'post', url: '/materials/mutate' })).toBe(false)
-    expect(shouldAttachApiVersion2({ method: 'get', url: '/products' })).toBe(false)
-    expect(shouldAttachApiVersion2({ method: 'get', url: '/orders' })).toBe(false)
-    expect(shouldAttachApiVersion2({ method: 'get', url: '/payments/export' })).toBe(false)
-    expect(shouldAttachApiVersion2({ method: 'get', url: '/auth/me' })).toBe(false)
-    expect(shouldAttachApiVersion2({ method: 'options', url: '/materials' })).toBe(false)
-  })
-
-  it('已接入模块 GET 自动带 X-API-Version: 2', async () => {
-    respond({ status: 1, response: { items: [] } }, (config) => {
-      expect(config.headers.get('X-API-Version')).toBe('2')
+describe('HQ API 标准信封（不再依赖 X-API-Version）', () => {
+  it('任何请求都不发送 X-API-Version', async () => {
+    expect(shouldAttachApiVersion2({ method: 'get', url: '/materials' })).toBe(false)
+    respond({ code: 0, message: 'ok', data: { items: [] } }, (config) => {
+      expect(config.headers.has('X-API-Version')).toBe(false)
       expect(config.method).toBe('get')
       expect(config.url).toBe('/materials')
     })
     await getMaterials()
-  })
 
-  it('未接入模块 GET 与同模块写请求不带版本头', async () => {
     respond(success, (config) => {
       expect(config.headers.has('X-API-Version')).toBe(false)
     })
@@ -176,6 +163,56 @@ describe('HQ API v2 版本头与双契约', () => {
       body: { action: 'create', reason: 'test' },
       headers: { 'X-Reason': 'test' },
     } as never)
+  })
+
+  it('缺少版本头时仍按标准 {code,message,data} 信封解析', async () => {
+    respond({ code: 0, message: 'ok', data: { items: ['a'] } }, (config) => {
+      expect(config.headers.has('X-API-Version')).toBe(false)
+    })
+    expect(await getMaterials()).toEqual({ code: 0, message: 'ok', data: { items: ['a'] } })
+  })
+
+  it('标准信封字符串错误码（如 ADMIN_LOGIN_MOVED）转为 ApiError', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    respond({ code: 'ADMIN_LOGIN_MOVED', message: '请改用总部登录入口', data: null })
+    await expect(getUsers()).rejects.toMatchObject({
+      name: 'ApiError',
+      code: 'ADMIN_LOGIN_MOVED',
+      message: '请改用总部登录入口',
+    })
+    expect(isStandardApiFailure({ code: 'ADMIN_LOGIN_MOVED', message: 'x', data: null })).toBe(true)
+    expect(isStandardApiFailure({ code: 0, message: 'ok', data: {} })).toBe(false)
+    expect(isLegacyApiFailure({ code: 'ADMIN_LOGIN_MOVED', message: 'x', data: null })).toBe(false)
+    expect(spy).toHaveBeenCalled()
+  })
+
+  it('401 / 40100 会通知会话过期，登录请求除外', async () => {
+    const expired: string[] = []
+    setSessionExpiredHandler((message) => { expired.push(message) })
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      respond({ code: 40100, message: 'expired', data: null })
+      await expect(getUsers()).rejects.toMatchObject({ code: 40100 })
+      expect(expired).toEqual(['expired'])
+
+      expired.length = 0
+      apiClient.defaults.adapter = async (config) => {
+        throw new AxiosError('unauthorized', 'ERR_BAD_REQUEST', config, null, {
+          data: { hello: 'no envelope' },
+          status: 401, statusText: 'Unauthorized', headers: new AxiosHeaders(), config,
+        })
+      }
+      await expect(getUsers()).rejects.toMatchObject({ code: 40100, status: 401 })
+      expect(expired).toEqual(['登录已过期，请重新登录'])
+
+      expired.length = 0
+      respond({ code: 'ADMIN_LOGIN_MOVED', message: '请改用总部登录入口', data: null })
+      await expect(postAuthLogin({ username: 'admin', password: 'example' })).rejects.toMatchObject({ code: 'ADMIN_LOGIN_MOVED' })
+      expect(expired).toEqual([])
+    } finally {
+      setSessionExpiredHandler(null)
+    }
+    expect(spy).toHaveBeenCalled()
   })
 
   it('新契约成功规范化为 code/data，允许 response 为 null', async () => {

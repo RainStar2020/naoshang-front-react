@@ -112,10 +112,14 @@ it('健脑官冻结与凭证重置复用 staff Mock，并反映到门店详情',
   const reset = await service.mutate(token, {
     action: 'mark-coach-credential-reset', storeId: 'shop-1', coachId: 'staff-2', version: 3,
     reason: '门店申请重置健脑官登录凭证', idempotencyKey: crypto.randomUUID(),
-  }) as { detail: { coaches: { coachId: string; credentialSet: boolean }[] } }
+  }) as { detail: { coaches: { coachId: string; credentialSet: boolean }[] }; oneTimePassword?: string; mustChangePassword?: boolean }
   expect(reset.detail.coaches.find(row => row.coachId === 'staff-2')?.credentialSet).toBe(false)
-  expect(JSON.stringify(reset)).not.toMatch(/password/i)
+  expect(reset.oneTimePassword).toEqual(expect.any(String))
+  expect(reset.oneTimePassword).not.toEqual('')
+  expect(reset.mustChangePassword).toBe(true)
+  expect(JSON.stringify(reset.detail)).not.toMatch(/password/i)
   expect((await staffService.detail(token, 'staff-2')).assignment.credentialSet).toBe(false)
+  expect(JSON.stringify(await service.detail(token, 'shop-1'))).not.toMatch(/password/i)
 })
 
 it('停业门店拒绝健脑官冻结与凭证重置', async () => {

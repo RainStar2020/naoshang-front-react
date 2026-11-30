@@ -43,12 +43,14 @@ export function mapAgent(raw: unknown): RegionAgent {
   const status = asStatus(r.status)
   const allowedRaw = arr(r.allowedActions).map((item) => str(item))
   const allowedActions = (Array.isArray(r.allowedActions)
-    ? allowedRaw.filter((a) => a === 'suspend' || a === 'resume' || a === 'set-exclusivity')
+    ? allowedRaw.filter((a) => a === 'suspend' || a === 'resume' || a === 'disable' || a === 'enable' || a === 'set-exclusivity')
     : status === 'EXITED'
       ? []
-      : (status === 'SUSPENDED' || status === 'DISABLED')
+      : (status === 'SUSPENDED')
         ? ['resume']
-        : ['suspend']) as RegionAgent['allowedActions']
+        : (status === 'DISABLED')
+          ? ['enable']
+          : ['suspend', 'disable']) as RegionAgent['allowedActions']
   const territoryIds = arr(r.territoryIds).map((item) => str(item)).filter(Boolean)
   if (!territoryIds.length && r.territoryId) territoryIds.push(str(r.territoryId))
   return {
@@ -72,7 +74,7 @@ export function mapAgent(raw: unknown): RegionAgent {
 function mapAudit(raw: unknown): AgentAudit {
   const r = record(raw)
   const actionRaw = str(r.action, 'suspend')
-  const action = (actionRaw === 'resume' || actionRaw === 'set-exclusivity' ? actionRaw : 'suspend') as AgentAudit['action']
+  const action = (actionRaw === 'resume' || actionRaw === 'disable' || actionRaw === 'enable' || actionRaw === 'set-exclusivity' ? actionRaw : 'suspend') as AgentAudit['action']
   return {
     operationId: str(r.operationId || r.id),
     requestId: str(r.requestId),

@@ -57,7 +57,7 @@ function storePendingConfirmText(p: StoreMutation): string {
     case "set-coach-status":
       return `更新门店「${p.storeId}」健脑官的状态`;
     case "mark-coach-credential-reset":
-      return `重置门店「${p.storeId}」健脑官的登录凭证`;
+      return `重置门店「${p.storeId}」健脑官的登录密码，并当场展示一次性口令`;
     default:
       return "确认提交该操作";
   }
@@ -107,6 +107,7 @@ export default function Stores() {
     status: "ACTIVE" | "FROZEN";
   } | null>(null);
   const [coachReset, setCoachReset] = useState<StoreCoach | null>(null);
+  const [issuedPassword, setIssuedPassword] = useState<{ name: string; password: string; mustChangePassword: boolean } | null>(null);
   const [creating, setCreating] = useState(false);
   const [createForm, setCreateForm] = useState({
     name: "",
@@ -365,13 +366,17 @@ export default function Stores() {
       setSubmitError("无可提交操作");
       return;
     }
+    if (!reason.trim()) {
+      setSubmitError("请填写重置原因");
+      return;
+    }
     setSubmitError("");
     setPending({
       action: "mark-coach-credential-reset",
       storeId: coachReset.storeId,
       coachId: coachReset.coachId,
       version: coachReset.version,
-      reason: reason.trim() || "（无备注）",
+      reason: reason.trim(),
       idempotencyKey: crypto.randomUUID(),
     });
   }
@@ -384,9 +389,12 @@ export default function Stores() {
       const result = (await service.mutate(token, pending)) as {
         detail?: StoreDetail;
         store?: StoreProfile;
+        oneTimePassword?: string;
+        mustChangePassword?: boolean;
       };
       const createdId = result.detail?.store?.storeId ?? result.store?.storeId;
       if (createdId) setDetailId(createdId);
+      const resetName = coachReset?.displayName || "健脑官";
       setEditing(null);
       setCreating(false);
       setOwnerTarget(null);
@@ -395,12 +403,21 @@ export default function Stores() {
       setCoachReset(null);
       setPending(null);
       setRefresh((n) => n + 1);
+      if (pending.action === "mark-coach-credential-reset" && result.oneTimePassword) {
+        setIssuedPassword({
+          name: resetName,
+          password: result.oneTimePassword,
+          mustChangePassword: result.mustChangePassword !== false,
+        });
+      }
       api.success(
         pending.action === "create"
           ? "门店已创建"
           : pending.action === "change-owner"
             ? "店主已更换"
-            : "操作已完成",
+            : pending.action === "mark-coach-credential-reset"
+              ? "已重置密码，请当场复制一次性口令"
+              : "操作已完成",
       );
     } catch (err) {
       setSubmitError(
@@ -453,7 +470,7 @@ export default function Stores() {
           <span>
             完整员工角色与任职 CRUD 见{" "}
             <Link to="/staff-roles">门店员工</Link>
-            。本页任职列表只读。健脑官创建/改密由门店小程序完成，总部仅监管。
+            。本页任职列表只读。健脑官重置密码会当场给出一次性口令，列表和详情不回显密码。
           </span>
         }
       />
@@ -1255,14 +1272,14 @@ export default function Stores() {
       </Modal>
 
       <Modal
-        title="标记重置健脑官凭证"
+        title="重置健脑官登录密码"
         open={!!coachReset && !pending}
         onCancel={closeEditors}
         footer={
           <Space>
             <Button onClick={closeEditors}>取消</Button>
             <Button type="primary" onClick={prepareCoachReset}>
-              核对重置标记
+              核对并重置
             </Button>
           </Space>
         }
@@ -1270,8 +1287,8 @@ export default function Stores() {
         {coachReset && (
           <Space direction="vertical" style={{ width: "100%" }}>
             <Typography.Paragraph>
-              将 {coachReset.displayName} 的 credentialSet
-              置为未设置，不展示明文密码。正式改密由门店侧完成。
+              将为 {coachReset.displayName}{" "}
+              生成一次性登录口令，请当场复制交给运营。列表和详情不会再显示密码。登录侧目前不会强制改密。
             </Typography.Paragraph>
             <Input.TextArea
               aria-label="备注"
@@ -1281,6 +1298,28 @@ export default function Stores() {
               onChange={(e) => setReason(e.target.value)}
             />
             {submitError && <Alert type="error" message={submitError} />}
+          </Space>
+        )}
+      </Modal>
+
+      <Modal
+        title="一次性登录口令"
+        open={!!issuedPassword}
+        maskClosable={false}
+        onCancel={() => setIssuedPassword(null)}
+        footer={<Button type="primary" onClick={() => setIssuedPassword(null)}>已复制并关闭</Button>}
+      >
+        {issuedPassword && (
+          <Space direction="vertical" style={{ width: "100%" }} size={12}>
+            <Typography.Paragraph>
+              请立即将 {issuedPassword.name} 的一次性口令交给运营。关闭后无法再查看，请勿写入长期存档或日志。
+            </Typography.Paragraph>
+            <Typography.Paragraph copyable={{ text: issuedPassword.password, tooltips: ["复制口令", "已复制"] }}>
+              {issuedPassword.password}
+            </Typography.Paragraph>
+            {issuedPassword.mustChangePassword && (
+              <Typography.Text type="secondary">回包标记 mustChangePassword，登录侧目前不会强制改密。</Typography.Text>
+            )}
           </Space>
         )}
       </Modal>

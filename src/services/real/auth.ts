@@ -1,7 +1,16 @@
 import { getAuthMe, postAuthLogin, postAuthLogout, postAuthPassword } from '../../api/auth'
 import { ApiError } from '../../api/client'
-import { AuthError, hqPermissions, type HqLoginRequest, type HqSession } from '../../types/auth'
+import { AuthError, hqPermissions, type HqLoginRequest, type HqPermission, type HqSession } from '../../types/auth'
 import type { Admin } from '../../types/hq/auth'
+
+const knownPermissions = new Set<string>(hqPermissions)
+
+/** 按登录/资料回包的 hqPermissions 映射菜单权限；空数组不展开为全部菜单。 */
+export function mapHqPermissions(admin: Pick<Admin, 'hqPermissions'> | { hqPermissions?: unknown }): HqPermission[] {
+  const raw = admin.hqPermissions
+  if (!Array.isArray(raw)) return []
+  return raw.filter((item): item is HqPermission => typeof item === 'string' && knownPermissions.has(item))
+}
 
 function session(token: string, expiresAt: string, admin: Admin): HqSession {
   if (!token || admin.role !== 'admin' || !Number.isFinite(Date.parse(expiresAt))) {
@@ -16,9 +25,7 @@ function session(token: string, expiresAt: string, admin: Admin): HqSession {
       nickname: admin.displayName,
       headquartersAuthorized: true,
       status: 'active',
-      // 当前后端只有 admin 会话；hqPermissions 尚非权限门槛。
-      // 此映射只控制前端导航，真实操作仍由后端鉴权。
-      permissions: [...hqPermissions],
+      permissions: mapHqPermissions(admin),
     },
   }
 }
@@ -26,8 +33,17 @@ function session(token: string, expiresAt: string, admin: Admin): HqSession {
 function authError(error: unknown, login = false): never {
   if (error instanceof AuthError) throw error
   if (error instanceof ApiError) {
-    if (error.code === 40100) throw new AuthError(login ? 'INVALID_CREDENTIALS' : 'SESSION_EXPIRED', error.message)
-    if (error.code === 40300) throw new AuthError('HQ_REQUIRED', error.message)
+    const code = String(error.code)
+    if (code === 'ADMIN_LOGIN_MOVED' || error.message?.includes('ADMIN_LOGIN_MOVED')) {
+      throw new AuthError('SESSION_EXPIRED', error.message || '管理员登录入口已迁移，请重新登录')
+    }
+    if (error.code === 40100 || code === '40100' || code === 'UNAUTHORIZED' || error.status === 401) {
+      throw new AuthError(login ? 'INVALID_CREDENTIALS' : 'SESSION_EXPIRED', error.message || (login ? '账号或密码不正确' : '登录已过期，请重新登录'))
+    }
+    if (error.code === 40300 || code === '40300' || code === 'FORBIDDEN' || error.status === 403) {
+      // 登录/恢复会话时的 403 视为旧会话或无总部资格，需重新登录；写操作 40300 不走这里。
+      throw new AuthError(login ? 'HQ_REQUIRED' : 'SESSION_EXPIRED', error.message || (login ? '没有总部登录权限' : '当前会话已失效，请重新登录'))
+    }
   }
   throw new AuthError('UNAVAILABLE', error instanceof Error ? error.message : '暂时无法连接总部服务')
 }

@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 import { authService, clearSessionCache } from '../services/auth'
 import { AuthError, type HqLoginRequest, type HqSession } from '../types/auth'
-import { setApiTokenProvider } from '../api/client'
+import { setApiTokenProvider, setSessionExpiredHandler } from '../api/client'
 import { AuthContext, type AuthContextValue } from './authContext'
 
 const TOKEN_KEY = 'naoshang:hq:token:v1'
@@ -36,6 +36,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [clear])
 
   useEffect(() => { void restore() }, [restore])
+  useEffect(() => {
+    setSessionExpiredHandler((message) => clear(message || '登录已过期，请重新登录'))
+    return () => setSessionExpiredHandler(null)
+  }, [clear])
   useEffect(() => {
     if (!session) return
     const remaining = Date.parse(session.expiresAt) - Date.now()

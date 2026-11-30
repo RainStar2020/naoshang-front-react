@@ -1,7 +1,7 @@
 /** HQ region-agents 区域代理（4 个接口）。仅声明文档明确的契约；未定义的字段保留为 unknown。 */
 import type { Endpoint, PaginationQuery, UndocumentedFields, MutationRequest, MutationData } from './common'
 
-export type RegionAgentsAction = 'suspend' | 'resume' | 'update' | 'set-exclusivity' | 'appoint' | 'revoke'
+export type RegionAgentsAction = 'suspend' | 'resume' | 'disable' | 'enable' | 'update' | 'set-exclusivity' | 'appoint' | 'revoke'
 export type RegionAgentsMutationRequest<T extends object = UndocumentedFields> = MutationRequest<{ action: RegionAgentsAction } & T>
 
 export interface RegionAgentsListQuery extends PaginationQuery {

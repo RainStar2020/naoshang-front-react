@@ -57,13 +57,13 @@ export interface RegionAgent {
   /** 累计佣金仅为演示快照（分），禁止当作结算终态 */
   commissionSnapshotCents: number
   version: number
-  allowedActions: ('suspend' | 'resume' | 'set-exclusivity')[]
+  allowedActions: ('suspend' | 'resume' | 'disable' | 'enable' | 'set-exclusivity')[]
 }
 
 export interface AgentAudit {
   operationId: string
   requestId: string
-  action: 'suspend' | 'resume' | 'set-exclusivity'
+  action: 'suspend' | 'resume' | 'disable' | 'enable' | 'set-exclusivity'
   targetId: string
   operatorId: string
   operatorName: string
@@ -103,7 +103,7 @@ export interface AgentDetail {
 }
 
 export type AgentMutation =
-  | { action: 'suspend' | 'resume'; agentId: string; reason: string; version: number; idempotencyKey: string }
+  | { action: 'suspend' | 'resume' | 'disable' | 'enable'; agentId: string; reason: string; version: number; idempotencyKey: string }
   | { action: 'set-exclusivity'; territoryId: string; exclusive: boolean; reason: string; version: number; idempotencyKey: string }
 
 export type AgentOperator = Pick<HqAccount, 'accountId' | 'nickname'>

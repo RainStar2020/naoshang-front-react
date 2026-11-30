@@ -52,9 +52,43 @@ export function getApiToken(): string | null {
   return tokenProvider()
 }
 
+type SessionExpiredHandler = (message: string) => void
+let sessionExpiredHandler: SessionExpiredHandler | null = null
+let notifyingSessionExpired = false
+
+/** 由 AuthProvider 注册：401 / 会话过期时清理本地 token 并引导重新登录。 */
+export function setSessionExpiredHandler(handler: SessionExpiredHandler | null): void {
+  sessionExpiredHandler = handler
+}
+
+export function isSessionExpiredCode(code: unknown, status?: number): boolean {
+  if (status === 401) return true
+  if (code === 40100 || code === 401) return true
+  const raw = String(code || '')
+  return raw === '40100' || raw === 'UNAUTHORIZED' || raw === 'ADMIN_LOGIN_MOVED' || raw === 'SESSION_EXPIRED'
+}
+
+function isAuthLoginRequest(config?: { url?: string; baseURL?: string } | null): boolean {
+  if (!config) return false
+  const path = resolveHqRequestPath(config)
+  return path === 'auth/login' || String(config.url || '').split('?')[0].endsWith('/auth/login')
+}
+
+export function notifySessionExpired(message = '登录已过期，请重新登录', config?: { url?: string; baseURL?: string } | null): void {
+  if (isAuthLoginRequest(config) || notifyingSessionExpired) return
+  if (!sessionExpiredHandler) return
+  notifyingSessionExpired = true
+  try {
+    sessionExpiredHandler(message)
+  } finally {
+    notifyingSessionExpired = false
+  }
+}
+
 /**
- * HQ modules whose GET routes already speak the v2 envelope when
- * `X-API-Version: 2` is present. Mutating / CSV / other modules stay on v1.
+ * Historically used to decide whether to send `X-API-Version: 2`.
+ * The header is no longer sent; backends now use the standard `{code,message,data}` envelope.
+ * These lists remain only so existing helper tests can describe the old route set.
  */
 export const HQ_API_V2_GET_MODULES = [
   'users',
@@ -136,10 +170,15 @@ export function resolveHqRequestPath(config: Pick<InternalAxiosRequestConfig, 'u
 }
 
 /**
- * Attach `X-API-Version: 2` only for GET on migrated modules.
- * Never for POST/mutate, CSV export, OPTIONS, health, or non-listed modules.
+ * @deprecated 不再发送 `X-API-Version: 2`。保留函数以免外部测试立即断裂；调用方应始终得到 false。
  */
 export function shouldAttachApiVersion2(config: Pick<InternalAxiosRequestConfig, 'method' | 'url' | 'baseURL'>): boolean {
+  void config
+  return false
+}
+
+/** @internal kept for tests that still document the historical route list. */
+export function wouldHaveAttachedApiVersion2(config: Pick<InternalAxiosRequestConfig, 'method' | 'url' | 'baseURL'>): boolean {
   const method = String(config.method || 'get').toLowerCase()
   if (method !== 'get') return false
   const path = resolveHqRequestPath(config)
@@ -161,8 +200,8 @@ apiClient.interceptors.request.use((config) => {
   if (token && !config.headers.has('Authorization')) {
     config.headers.set('Authorization', `Bearer ${token}`)
   }
-  if (shouldAttachApiVersion2(config) && !config.headers.has('X-API-Version')) {
-    config.headers.set('X-API-Version', '2')
+  if (config.headers.has('X-API-Version')) {
+    config.headers.delete('X-API-Version')
   }
   return config
 })
@@ -207,6 +246,20 @@ export function isLegacyApiFailure(value: unknown): value is LegacyFailureBody {
     && typeof value.message === 'string'
     && 'data' in value
     && value.data === null
+}
+
+/** 标准信封失败：`{code,message,data}`，code 可为数字或字符串（如 ADMIN_LOGIN_MOVED）。 */
+export function isStandardApiFailure(value: unknown): value is { code: number | string; message: string; data?: unknown; currentVersion?: number; errors?: ApiFieldError[] } {
+  if (!isRecord(value) || typeof value.message !== 'string') return false
+  // 不要把裸上传成功体 {status:'success'} 或 v2 {status:number,response} 当成失败。
+  if (isV2Envelope(value)) return false
+  if (typeof value.status === 'string' && (value.status === 'success' || value.status === 'fail')) return false
+  if (typeof value.code === 'number') return value.code !== 0
+  if (typeof value.code === 'string') {
+    const code = value.code.trim()
+    return code !== '' && code !== '0' && code.toUpperCase() !== 'OK' && code.toUpperCase() !== 'SUCCESS'
+  }
+  return false
 }
 
 function isV2Failure(value: unknown): value is V2FailureBody {
@@ -275,25 +328,30 @@ export function normalizeSuccessEnvelope(data: unknown): unknown {
   return data
 }
 
+function rejectBusinessError(error: ApiError, context: string, config?: { url?: string; baseURL?: string } | null): never {
+  logApiError(error, context)
+  if (isSessionExpiredCode(error.code, error.status)) {
+    notifySessionExpired(error.message || '登录已过期，请重新登录', config)
+  }
+  throw error
+}
+
 apiClient.interceptors.response.use(
   (response) => {
     const body = response.data
     const traceId = readTraceId(response.headers)
 
     // Identify envelope first, then success / failure. Never treat numeric code as string.
+    // Do not require X-API-Version to choose a branch; inspect the body shape only.
     if (isV2Failure(body)) {
-      const error = apiErrorFromV2(body, response.status, traceId)
-      logApiError(error, 'business failure on 2xx')
-      throw error
+      rejectBusinessError(apiErrorFromV2(body, response.status, traceId), 'business failure on 2xx', response.config)
     }
     if (isV2Success(body)) {
       response.data = normalizeSuccessEnvelope(body)
       return response
     }
-    if (isLegacyApiFailure(body)) {
-      const error = apiErrorFromLegacy(body, response.status, traceId)
-      logApiError(error, 'legacy business failure on 2xx')
-      throw error
+    if (isLegacyApiFailure(body) || isStandardApiFailure(body)) {
+      rejectBusinessError(apiErrorFromLegacy(body as LegacyFailureBody, response.status, traceId), 'legacy business failure on 2xx', response.config)
     }
     return response
   },
@@ -305,11 +363,23 @@ apiClient.interceptors.response.use(
       if (isV2Failure(body)) {
         const apiError = apiErrorFromV2(body, status, traceId)
         logApiError(apiError, 'business failure on non-2xx')
+        if (isSessionExpiredCode(apiError.code, apiError.status)) notifySessionExpired(apiError.message || '登录已过期，请重新登录', error.config)
         return Promise.reject(apiError)
       }
-      if (isLegacyApiFailure(body)) {
-        const apiError = apiErrorFromLegacy(body, status, traceId)
+      if (isLegacyApiFailure(body) || isStandardApiFailure(body)) {
+        const apiError = apiErrorFromLegacy(body as LegacyFailureBody, status, traceId)
         logApiError(apiError, 'legacy business failure on non-2xx')
+        if (isSessionExpiredCode(apiError.code, apiError.status)) notifySessionExpired(apiError.message || '登录已过期，请重新登录', error.config)
+        return Promise.reject(apiError)
+      }
+      if (status === 401) {
+        const apiError = new ApiError({
+          code: 40100,
+          message: (isRecord(body) && typeof body.message === 'string' && body.message) ? body.message : '登录已过期，请重新登录',
+          data: null,
+        }, status, traceId)
+        logApiError(apiError, 'http 401 without business envelope')
+        notifySessionExpired(apiError.message, error.config)
         return Promise.reject(apiError)
       }
       if (traceId) {

@@ -72,9 +72,11 @@ function refreshActions(agent: RegionAgent) {
 
   if (agent.status === 'EXITED') agent.allowedActions = []
 
-  else if (agent.status === 'SUSPENDED') agent.allowedActions = ['resume', 'set-exclusivity']
+  else if (agent.status === 'SUSPENDED') agent.allowedActions = ['resume', 'disable', 'set-exclusivity']
 
-  else agent.allowedActions = ['suspend', 'set-exclusivity']
+  else if (agent.status === 'DISABLED') agent.allowedActions = ['enable']
+
+  else agent.allowedActions = ['suspend', 'disable', 'set-exclusivity']
 
 }
 
@@ -303,7 +305,7 @@ export function mockAgentMutate(input: AgentMutation, operator: AgentOperator): 
 
 
 
-  if (input.action === 'suspend' || input.action === 'resume') {
+  if (input.action === 'suspend' || input.action === 'resume' || input.action === 'disable' || input.action === 'enable') {
 
     const agent = findAgent(input.agentId)
 
@@ -316,6 +318,18 @@ export function mockAgentMutate(input: AgentMutation, operator: AgentOperator): 
       if (agent.status !== 'ACTIVE') fail('INVALID_STATE', '仅在职区域代理可暂停监管生效')
 
       agent.status = 'SUSPENDED'
+
+    } else if (input.action === 'disable') {
+
+      if (agent.status !== 'ACTIVE' && agent.status !== 'SUSPENDED') fail('INVALID_STATE', '仅在职或已暂停代理可停用')
+
+      agent.status = 'DISABLED'
+
+    } else if (input.action === 'enable') {
+
+      if (agent.status !== 'DISABLED') fail('INVALID_STATE', '仅已停用代理可启用')
+
+      agent.status = 'ACTIVE'
 
     } else {
 

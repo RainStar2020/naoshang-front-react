@@ -30,6 +30,7 @@ export * from './trace'
 export * from './redemptions'
 export * from './assets'
 export * from './regionAgents'
+export * from './coaches'
 export * from './agents'
 
 import type { AuthEndpoints } from './auth'
@@ -62,8 +63,9 @@ import type { SupportEndpoints } from './support'
 import type { TraceEndpoints } from './trace'
 import type { AgentsEndpoints } from './agents'
 import type { RegionAgentsEndpoints } from './regionAgents'
+import type { CoachesEndpoints } from './coaches'
 import type { AssetsEndpoints } from './assets'
 import type { RedemptionsEndpoints } from './redemptions'
 
 /** 路径均相对于 /api/hq。 */
-export type HqEndpoints = AuthEndpoints & UsersEndpoints & MembersEndpoints & CourseEndpoints & ColumnsEndpoints & AnnouncementsEndpoints & MaterialsEndpoints & PromoMaterialsEndpoints & ActivationCodesEndpoints & SoftwareCardsEndpoints & QuotasEndpoints & ProductsEndpoints & DeliveryEndpoints & OrdersEndpoints & CouponsEndpoints & PaymentsEndpoints & RevenueEndpoints & WithdrawalsEndpoints & HqLedgerEndpoints & StaffEndpoints & StoresEndpoints & TrainingEndpoints & TransfersEndpoints & PartnersEndpoints & InvitationsEndpoints & CostoreEndpoints & SupportEndpoints & TraceEndpoints & AgentsEndpoints & RegionAgentsEndpoints & AssetsEndpoints & RedemptionsEndpoints
+export type HqEndpoints = AuthEndpoints & UsersEndpoints & MembersEndpoints & CourseEndpoints & ColumnsEndpoints & AnnouncementsEndpoints & MaterialsEndpoints & PromoMaterialsEndpoints & ActivationCodesEndpoints & SoftwareCardsEndpoints & QuotasEndpoints & ProductsEndpoints & DeliveryEndpoints & OrdersEndpoints & CouponsEndpoints & PaymentsEndpoints & RevenueEndpoints & WithdrawalsEndpoints & HqLedgerEndpoints & StaffEndpoints & StoresEndpoints & TrainingEndpoints & TransfersEndpoints & PartnersEndpoints & InvitationsEndpoints & CostoreEndpoints & SupportEndpoints & TraceEndpoints & AgentsEndpoints & RegionAgentsEndpoints & CoachesEndpoints & AssetsEndpoints & RedemptionsEndpoints

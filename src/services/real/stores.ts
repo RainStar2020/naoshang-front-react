@@ -257,7 +257,7 @@ function hqStoreAction(input: StoreMutation): string {
   return action
 }
 
-export async function realStoreMutate(input: StoreMutation): Promise<{ detail: StoreDetail } | StoreCatalog> {
+export async function realStoreMutate(input: StoreMutation): Promise<{ detail: StoreDetail; oneTimePassword?: string; mustChangePassword?: boolean } | StoreCatalog> {
   try {
     const hqAction = hqStoreAction(input)
     const storeId = str((input as { storeId?: string }).storeId)
@@ -271,6 +271,24 @@ export async function realStoreMutate(input: StoreMutation): Promise<{ detail: S
       ...(hqAction === 'change-owner' ? { ownerAccountId: str((input as { ownerAccountId?: string }).ownerAccountId) } : {}),
       ...(hqAction === 'disable' || hqAction === 'enable' ? { status: (input as { status?: string }).status } : {}),
     })
+    if (input.action === 'mark-coach-credential-reset') {
+      const coachId = str((input as { coachId?: string }).coachId)
+      if (!coachId) throw new StoreError('INVALID_INPUT', '缺少健脑官编号')
+      const resetBody = mutationBody({
+        action: 'reset-password',
+        reason: input.reason,
+        idempotencyKey: input.idempotencyKey,
+        version: input.version,
+      })
+      const resetData = record(await unwrapData(await api.postCoachesByCoachIdMutate({ coachId }, resetBody as never)))
+      const oneTimePassword = str(resetData.oneTimePassword)
+      if (!oneTimePassword) throw new StoreError('INVALID_INPUT', '重置成功但未返回一次性口令，请勿重复提交，先联系后端核对当次响应')
+      return {
+        detail: await realStoreDetail(storeId),
+        oneTimePassword,
+        mustChangePassword: resetData.mustChangePassword !== false,
+      }
+    }
     if (hqAction === 'create' || !storeId) {
       const data = await unwrapData(await api.postStoresMutate(body as never))
       const createdId = str(record(data).storeId || record(record(data).store).storeId || storeId)

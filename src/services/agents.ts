@@ -31,7 +31,7 @@ export const agentsService = {
     return (await real.realAgentDetail(agentId)) as Awaited<ReturnType<typeof mockAgentDetail>>
   },
   async mutate(token: string, input: AgentMutation) {
-    if (!['suspend', 'resume', 'set-exclusivity'].includes(input.action)) {
+    if (!['suspend', 'resume', 'disable', 'enable', 'set-exclusivity'].includes(input.action)) {
       throw new AgentError('INVALID_INPUT', '区域代理操作类型无效')
     }
     const account = await authorize(token, 'agents:manage')

@@ -25,7 +25,6 @@ import {
   type ProductCatalog,
   type ProductDraft,
   type ProductMutation,
-  type ProductPriceTier,
 } from "../types/products";
 import { productsService } from "../services/products";
 import { emptyContent } from "../utils/richContent";
@@ -81,96 +80,6 @@ export function MoneyInput({
       />
       <span>元</span>
     </Space>
-  );
-}
-
-function PriceTiers({
-  value,
-  change,
-  label,
-}: {
-  value: ProductPriceTier[];
-  change: (value: ProductPriceTier[]) => void;
-  label: string;
-}) {
-  return (
-    <Card size="small" title={label}>
-      <Space direction="vertical" style={{ width: "100%" }}>
-        {value.map((tier, index) => (
-          <Space key={tier.id} wrap>
-            <Input
-              aria-label={`${label}${index + 1}名称`}
-              placeholder="档位名称"
-              style={{ width: 140 }}
-              maxLength={40}
-              value={tier.label}
-              onChange={(event) =>
-                change(
-                  value.map((item) =>
-                    item.id === tier.id
-                      ? { ...item, label: event.target.value }
-                      : item,
-                  ),
-                )
-              }
-            />
-            <Input
-              aria-label={`${label}${index + 1}折扣标签`}
-              placeholder="仅展示，不算价"
-              style={{ width: 140 }}
-              maxLength={40}
-              value={tier.discountLabel}
-              onChange={(event) =>
-                change(
-                  value.map((item) =>
-                    item.id === tier.id
-                      ? { ...item, discountLabel: event.target.value }
-                      : item,
-                  ),
-                )
-              }
-            />
-            <MoneyInput
-              label={`${label}${index + 1}金额`}
-              value={tier.amount}
-              onChange={(amount) =>
-                change(
-                  value.map((item) =>
-                    item.id === tier.id
-                      ? { ...item, amount: amount ?? 0 }
-                      : item,
-                  ),
-                )
-              }
-            />
-            <Button
-              danger
-              onClick={() =>
-                change(value.filter((item) => item.id !== tier.id))
-              }
-            >
-              移除档位
-            </Button>
-          </Space>
-        ))}
-        <Button
-          disabled={value.length >= 20}
-          onClick={() =>
-            change([
-              ...value,
-              {
-                id: crypto.randomUUID(),
-                label: "",
-                discountLabel: "",
-                amount: 0,
-              },
-            ])
-          }
-        >
-          添加{label}
-        </Button>
-      </Space>
-    </Card>
   );
 }
 
@@ -582,6 +491,11 @@ export default function ProductEditor({
         content: uploadedContent,
         carouselUrls: uploadedCarousel,
         coverUrl: syncCover(uploadedCarousel, draft.coverUrl),
+        pricePresentation: "standard-only",
+        originalAmount: null,
+        activityAmount: null,
+        memberPrices: [],
+        rolePrices: [],
       };
       // 先写入本机，确认弹窗取消时仍可恢复
       saveProductDraftCache({
@@ -760,47 +674,6 @@ export default function ProductEditor({
             message={`盈利提示：${profitLabel} 元`}
           />
         </Space>
-
-        <Typography.Title level={5}>其它价格展示（可选）</Typography.Title>
-        <Space wrap>
-          <label>
-            原价（可空）
-            <MoneyInput
-              nullable
-              label="商品原价"
-              value={draft.originalAmount}
-              onChange={(originalAmount) => change({ originalAmount })}
-            />
-          </label>
-          <label>
-            活动价（可空）
-            <MoneyInput
-              nullable
-              label="商品活动价"
-              value={draft.activityAmount}
-              onChange={(activityAmount) => change({ activityAmount })}
-            />
-          </label>
-          <Select
-            aria-label="商品价格展示"
-            value={draft.pricePresentation}
-            options={[
-              { value: "tiered", label: "多档价格展示" },
-              { value: "standard-only", label: "仅标准价展示" },
-            ]}
-            onChange={(pricePresentation) => change({ pricePresentation })}
-          />
-        </Space>
-        <PriceTiers
-          label="会员价"
-          value={draft.memberPrices}
-          change={(memberPrices) => change({ memberPrices })}
-        />
-        <PriceTiers
-          label="身份价"
-          value={draft.rolePrices}
-          change={(rolePrices) => change({ rolePrices })}
-        />
 
         <Typography.Title level={5}>规格组</Typography.Title>
         {draft.specGroups.map((group, i) => (

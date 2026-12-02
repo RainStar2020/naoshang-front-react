@@ -162,8 +162,6 @@ export async function realProductMutate(input: ProductMutation): Promise<Product
         content: draft.content,
         skus: draft.skus.map((sku) => ({ id: sku.id, label: sku.label, specs: sku.specs, stock: sku.stock, price: fenToYuan(sku.amount) })),
         specGroups: draft.specGroups,
-        memberPrices: draft.memberPrices.map((t) => ({ id: t.id, label: t.label, discountLabel: t.discountLabel, price: fenToYuan(t.amount) })),
-        rolePrices: draft.rolePrices.map((t) => ({ id: t.id, label: t.label, discountLabel: t.discountLabel, price: fenToYuan(t.amount) })),
       }
       if (draft.productId) {
         const body = mutationBody({ action: 'update', reason: input.reason, idempotencyKey: input.idempotencyKey, version: (input as any).version, ...payload })

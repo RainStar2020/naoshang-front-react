@@ -7,10 +7,11 @@ import {
 } from "./access";
 
 describe("adminNavGroups §4.3 信息架构", () => {
-  it("一级菜单文案顺序正确（发码/商品组已注释隐藏）", () => {
+  it("一级菜单文案顺序正确（发码组已注释隐藏）", () => {
     expect(adminNavGroups.map((g) => g.label)).toEqual([
       "账号与会员",
       "内容",
+      "商品与交易",
       "推广素材",
       "合伙体系",
       "合店与代理",

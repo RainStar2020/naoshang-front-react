@@ -134,43 +134,43 @@ export const adminNavGroups: AdminNavGroup[] = [
   //     },
   //   ],
   // },
-  // {
-  //   key: "commerce",
-  //   label: "商品与交易",
-  //   icon: "group-commerce",
-  //   children: [
-  //     {
-  //       path: "/products",
-  //       label: "商品中心",
-  //       permission: "products:access",
-  //       icon: "products",
-  //     },
-  //     {
-  //       path: "/delivery",
-  //       label: "交付配置",
-  //       permission: "delivery:access",
-  //       icon: "delivery",
-  //     },
-  //     {
-  //       path: "/orders",
-  //       label: "订单履约",
-  //       permission: "orders:access",
-  //       icon: "orders",
-  //     },
-  //     {
-  //       path: "/coupons",
-  //       label: "优惠券",
-  //       permission: "coupons:access",
-  //       icon: "coupons",
-  //     },
-  //     {
-  //       path: "/payments",
-  //       label: "支付与对账",
-  //       permission: "payments:access",
-  //       icon: "payments",
-  //     },
-  //   ],
-  // },
+  {
+    key: "commerce",
+    label: "商品与交易",
+    icon: "group-commerce",
+    children: [
+      {
+        path: "/products",
+        label: "商品中心（开发中）",
+        permission: "products:access",
+        icon: "products",
+      },
+      {
+        path: "/delivery",
+        label: "交付配置（开发中）",
+        permission: "delivery:access",
+        icon: "delivery",
+      },
+      {
+        path: "/orders",
+        label: "订单履约（开发中）",
+        permission: "orders:access",
+        icon: "orders",
+      },
+      {
+        path: "/coupons",
+        label: "优惠券（开发中）",
+        permission: "coupons:access",
+        icon: "coupons",
+      },
+      {
+        path: "/payments",
+        label: "支付与对账（开发中）",
+        permission: "payments:access",
+        icon: "payments",
+      },
+    ],
+  },
   {
     key: "materials",
     label: "推广素材",

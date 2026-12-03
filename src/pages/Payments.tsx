@@ -240,6 +240,7 @@ export default function Payments() {
           刷新
         </Button>
       </div>
+      <Alert type="warning" showIcon message="当前模块功能正在开发中" />
       <HqDataSourceAlert mockMessage="内存Mock：未连接真实支付渠道。查单不改本地付款状态；补单仅演示回执一次，不入账、不改HQ-11、不发权益。禁止客户端上报渠道终态；结果未知请保留原请求号重试。刷新整页恢复演示数据。" />
       {error && <Alert type="error" message={error} />}
       <Tabs

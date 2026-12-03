@@ -229,6 +229,7 @@ export default function Orders() {
           刷新
         </Button>
       </div>
+      <Alert type="warning" showIcon message="当前模块功能正在开发中" />
       <HqDataSourceAlert mockMessage="内存Mock：整页刷新恢复演示订单。履约仅允许服务端返回的动作（发货/改物流/确认交付），须原因+版本+幂等+确认；交付≠权益激活。真实支付/券/小程序API尚未接通。" />
       <Card title="筛选订单">
         <Space wrap size={12}>

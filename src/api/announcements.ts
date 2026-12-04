@@ -43,7 +43,7 @@ export async function getAnnouncementsByAnnouncementId(path: AnnouncementsEndpoi
 }
 
 /**
- * 新建公告。
+ * 新建或无路径 id 的保存（create / save）。
  * @see POST /api/hq/announcements/mutate
  * @param request 请求配置；reason 必须存在于 body 或 X-Reason 请求头。
  * @param options 取消信号、超时和额外请求头。
@@ -59,7 +59,7 @@ export async function postAnnouncementsMutate(request: AnnouncementsEndpoints['P
 }
 
 /**
- * 公告写操作：发布/撤回/更新/删除。
+ * 公告写操作：保存/发布/下线。
  * @see POST /api/hq/announcements/:announcementId/mutate
  * @param path 路径参数；各 ID 会经过 URL 编码。
  * @param request 请求配置；reason 必须存在于 body 或 X-Reason 请求头。

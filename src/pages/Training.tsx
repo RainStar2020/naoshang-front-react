@@ -143,7 +143,7 @@ export default function Training() {
     setBusy(true); setSubmitError('')
     try {
       await trainingService.mutate(token, pending)
-      message.success('Mock 操作已记录（非真实课时/反馈结果）')
+      message.success('操作已记录')
       closeEditors()
       await Promise.all([loadBalances(), loadFeedback()])
       if (detail) await openMember(detail.balance.memberId)
@@ -319,13 +319,13 @@ export default function Training() {
       <Modal title="撤回训练反馈" open={!!withdrawTarget && !pending} onCancel={closeEditors}
         okText="下一步确认" onOk={prepareWithdraw} okButtonProps={{ danger: true }} destroyOnClose>
         {withdrawTarget && <Space direction="vertical" style={{ width: '100%' }}>
-          <Typography.Paragraph>将撤回「{withdrawTarget.title}」（{withdrawTarget.memberName}）。撤回后家长/门店侧应按已撤回展示；Mock 不推送真实通知。</Typography.Paragraph>
+          <Typography.Paragraph>将撤回「{withdrawTarget.title}」（{withdrawTarget.memberName}）。撤回后家长/门店侧应按已撤回展示。</Typography.Paragraph>
           <Input.TextArea rows={3} maxLength={200} placeholder="撤回原因（必填）" value={reason} onChange={event => setReason(event.target.value)} />
         </Space>}
       </Modal>
 
       <Modal title="确认提交（二次确认）" open={!!pending} onCancel={closeEditors}
-        okText={blocked ? '请关闭并刷新' : submitError ? '沿用原请求重试' : '确认 Mock 提交'}
+        okText={blocked ? '请关闭并刷新' : submitError ? '沿用原请求重试' : '确认提交'}
         confirmLoading={busy} okButtonProps={{ disabled: blocked }} onOk={() => void submit()}>
         {pending && <Space direction="vertical">
           <Typography.Paragraph>

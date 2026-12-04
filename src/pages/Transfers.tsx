@@ -152,7 +152,7 @@ export default function Transfers() {
     setSubmitError('')
     try {
       await transferService.mutate(token, payload)
-      message.success('操作已记录（Mock）')
+      message.success('操作已记录')
       setPending(null)
       await loadList()
       if (detailId) await loadDetail(detailId)

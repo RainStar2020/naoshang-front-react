@@ -43,7 +43,7 @@ export default function SoftwareCards() {
     const action = modal?.action
     setModal(null); setSelected([]); reload()
     if (value?.batchId && action === 'import') { form.resetFields(); form.setFieldValue('batchId', value.batchId); setQuery({ batchId: value.batchId, page: 1, pageSize: 20 }); setTab('stock') }
-    messageApi.success(action === 'export' ? '完整演示软件卡已导出，已记录披露状态' : 'Mock操作已记录；未改变外部激活或学习权益')
+    messageApi.success(action === 'export' ? '完整演示软件卡已导出，已记录披露状态' : '操作已记录；未改变外部激活或学习权益')
   }
   return <Space direction="vertical" size={20} style={{ width: '100%' }}>{contextHolder}
     <div className="user-page-heading"><div><Typography.Title level={3} style={{ margin: 0 }}>软件卡发码管理</Typography.Title><Typography.Text type="secondary">独立软件卡系统：管理来源、库存与交付；不复用会员/专栏激活码，不开通学习权益，禁止与激活码串权。</Typography.Text></div><Space><Button loading={busy} onClick={reload}>刷新</Button>{hasPermission(account, 'software:import') && <Button type="primary" disabled={!catalog} onClick={() => setModal({ action: 'import', selected: [] })}>录入演示批次</Button>}</Space></div>

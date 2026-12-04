@@ -657,7 +657,7 @@ function RevenueLedger() {
 
       {catalog && (catalog.audit ?? []).length > 0 && (
         <Card
-          title="最近操作审计（Mock）"
+          title="最近操作审计"
           size="small"
           extra={
             <Button

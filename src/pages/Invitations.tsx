@@ -195,7 +195,7 @@ export default function Invitations() {
       setEditing(null);
       setPending(null);
       setRefresh((n) => n + 1);
-      api.success("Mock邀请关系已变更，首次注册绑定与历史记录保留");
+      api.success("邀请关系已变更，首次注册绑定与历史记录保留");
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "结果未知，请沿用原请求重试",
@@ -393,7 +393,7 @@ export default function Invitations() {
                 },
                 {
                   key: "invite",
-                  label: "本人邀请码（Mock）",
+                  label: "本人邀请码",
                   children: detail.relation.inviteCode,
                 },
                 {
@@ -646,7 +646,7 @@ export default function Invitations() {
             ? "请关闭并刷新"
             : submitError
               ? "沿用原请求重试"
-              : "确认Mock变更"
+              : "确认变更"
         }
         confirmLoading={busy}
         okButtonProps={{ disabled: blocked }}

@@ -439,7 +439,7 @@ export default function Withdrawals() {
       </Card>
 
       {catalog && (catalog.audit ?? []).length > 0 && (
-        <Card title="最近操作审计（Mock）" size="small">
+        <Card title="最近操作审计" size="small">
           <Table
             size="small"
             rowKey="operationId"

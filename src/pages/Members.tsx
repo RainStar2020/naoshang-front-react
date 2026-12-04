@@ -64,6 +64,6 @@ export default function Members() {
       ]} />}
     </Card>
     {memberId && <MemberDetailDrawer memberId={memberId} token={token} operator={account} options={options} refresh={refresh} onClose={() => setMemberId(null)} onAction={setAction} onRefresh={reload} />}
-    {action && <MemberEntitlementModal request={action} token={token} onClose={() => setAction(null)} onRefresh={reload} onDone={() => { setAction(null); reload(); messageApi.success('Mock 权益处理已完成，可在权益操作记录中追溯') }} />}
+    {action && <MemberEntitlementModal request={action} token={token} onClose={() => setAction(null)} onRefresh={reload} onDone={() => { setAction(null); reload(); messageApi.success('权益处理已完成，可在权益操作记录中追溯') }} />}
   </Space>
 }

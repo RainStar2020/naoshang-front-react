@@ -12,7 +12,7 @@ export function CmsAssetInput({ value, onChange, token, kind = 'image', label, u
     <div>
       {contextHolder}
       <Space.Compact style={{ width: '100%' }}>
-        <Input aria-label={label} placeholder="填写HTTPS资源地址，或使用Mock上传" value={value} onChange={(event) => onChange(event.target.value)} />
+        <Input aria-label={label} placeholder="填写 HTTPS 资源地址，或点击上传" value={value} onChange={(event) => onChange(event.target.value)} />
         <Upload
           showUploadList={false}
           accept={kind === 'image' ? 'image/png,image/jpeg' : 'video/mp4'}
@@ -27,14 +27,14 @@ export function CmsAssetInput({ value, onChange, token, kind = 'image', label, u
             uploadRequest
               .then((asset) => {
                 onChange(asset.url)
-                messageApi.success('已生成本页可用的Mock资源（等同 READY 引用），尚未上传至真实服务器')
+                messageApi.success('上传成功')
               })
               .catch((err) => messageApi.error(err instanceof Error ? err.message : '上传失败'))
               .finally(() => setBusy(false))
             return false
           }}
         >
-          <Button loading={busy}>Mock上传</Button>
+          <Button loading={busy}>上传</Button>
         </Upload>
       </Space.Compact>
       {kind === 'image' && isMediaUrl(value) && <img className="cms-asset-thumb" src={cmsService.resolveAsset(value)} alt={label} />}

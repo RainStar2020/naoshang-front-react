@@ -33,7 +33,6 @@ import { formatUserDate } from "../components/UserDetailDrawer";
 import HqDataSourceAlert from "../components/HqDataSourceAlert";
 import { DebouncedSearchInput } from "../components/DebouncedSearchInput";
 import SummaryTable from "../components/SummaryTable";
-import { isMockAuth } from "../services/auth";
 import { pagePagination, modalPaginationDefaults } from "../utils/pagination";
 const typeLabels = { STANDARD: "标准名额", ACTIVITY: "活动名额" };
 const levelLabels = {
@@ -206,7 +205,7 @@ export default function Quotas() {
       setPending(null);
       setOwnerId(pending.targetAccountId);
       setRefresh((value) => value + 1);
-      api.success("Mock充值完成，批次与操作记录已保存");
+      api.success("充值完成，批次与操作记录已保存");
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "充值结果未知，请使用原请求重试",
@@ -874,9 +873,7 @@ export default function Quotas() {
             ? "请关闭并刷新"
             : submitError
               ? "沿用原请求重试"
-              : isMockAuth
-                ? "确认Mock充值"
-                : "确认充值"
+              : "确认充值"
         }
         okButtonProps={{ disabled: blocked }}
         cancelText={submitError ? "关闭并刷新" : "返回修改"}

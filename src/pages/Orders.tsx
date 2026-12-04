@@ -179,7 +179,7 @@ export default function Orders() {
       if (detailId === updated.order.orderId) setDetail(updated);
       setPending(null);
       setRefresh((value) => value + 1);
-      api.success("订单Mock履约操作已完成");
+      api.success("订单履约操作已完成");
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "结果未知，请保留请求号重试",

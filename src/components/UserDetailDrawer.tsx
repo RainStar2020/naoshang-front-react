@@ -41,7 +41,7 @@ const actionLabels: Record<string, string> = {
   unfreeze: "冻结状态变更",
   "update-note": "备注变更",
   "change-store": "所属门店变更",
-  "reset-password": "模拟密码重置",
+  "reset-password": "重置密码",
   "change-display-id": "账号编号变更",
 };
 

@@ -439,7 +439,7 @@ if (!trimmed) { message.error('请填写操作原因'); return }
                                   idempotencyKey: crypto.randomUUID(),
                                 },
                                 '重试失败任务',
-                                '仅将任务重新置为处理中（Mock，不保证真实处理完成）。',
+                                '仅将任务重新置为处理中，不保证处理完成。',
                               )
                             }
                           >
@@ -456,7 +456,7 @@ if (!trimmed) { message.error('请填写操作原因'); return }
             key: 'audits',
             label: '统一审计',
             children: (
-              <Card loading={loading} title="跨模块操作追溯（聚合 Mock 种子）">
+              <Card loading={loading} title="跨模块操作追溯">
                 <Space style={{ marginBottom: 12 }} wrap>
                   <Input.Search
                     allowClear
@@ -519,7 +519,7 @@ if (!trimmed) { message.error('请填写操作原因'); return }
                       title: '来源',
                       dataIndex: 'source',
                       width: 130,
-                      render: () => <Tag>AGGREGATED_MOCK</Tag>,
+                      render: () => <Tag>聚合</Tag>,
                     },
                   ]}
                 />

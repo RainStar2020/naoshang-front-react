@@ -18,7 +18,7 @@ export default function SoftwareCardDetail({ cardId, token, refresh, onClose }: 
       { key: 'type', label: '类型 / 业务编码', children: `${card.typeName} / ${data!.type.businessCode}`, span: 2 }, { key: 'batch', label: '批次', children: `${data!.batch.name} · ${card.batchId}`, span: 2 },
       { key: 'source', label: '来源 / 参考编号', children: `${data!.batch.sourceName} / ${data!.batch.referenceNo || '未填写'}`, span: 2 },
       { key: 'claim', label: '领用截止', children: card.claimDeadline ? formatUserDate(card.claimDeadline) : '不设截止时间' }, { key: 'claimExpired', label: '领用是否到期', children: card.claimExpired ? '已到期，不能新分配/交付' : '未到期或不适用' },
-      { key: 'external', label: '外部激活状态', children: '待供应商核验（Mock未接入）' }, { key: 'externalDate', label: '外部有效期', children: card.externalValidUntil ? formatUserDate(card.externalValidUntil) : '待外部系统返回' },
+      { key: 'external', label: '外部激活状态', children: '待供应商核验' }, { key: 'externalDate', label: '外部有效期', children: card.externalValidUntil ? formatUserDate(card.externalValidUntil) : '待外部系统返回' },
       { key: 'term', label: '有效期规则说明', children: data!.type.termLabel, span: 2 },
       { key: 'recipient', label: '交付账号', children: card.accountId ? `${card.accountName} / ${card.accountId}` : '未分配', span: 2 },
       { key: 'mode', label: '交付方', children: card.deliveryMode === 'hq' ? '总部交付' : card.deliveryMode === 'store' ? `门店 ${card.deliveryStoreId}` : '未配置' }, { key: 'order', label: '来源订单ID', children: card.sourceOrderId ?? '总部人工分配 / 未关联' },

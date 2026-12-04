@@ -102,11 +102,29 @@ export async function realAnnouncementStats(id: string) {
 
 export async function realAnnouncementMutate(input: AnnouncementMutation) {
   try {
-    const actionMap: Record<string, string> = { save: 'update', publish: 'publish', offline: 'unpublish' }
-    const action = actionMap[input.action] || input.action
-    const announcementId = str((input as { announcementId?: string }).announcementId || (input as { id?: string }).id || record((input as { value?: unknown }).value).id)
-    const body = mutationBody({ ...record(input as never), action, reason: input.reason, idempotencyKey: input.idempotencyKey, version: (input as { version?: number }).version })
-    if (!announcementId) {
+    const announcementId = str(input.id || (input.action === 'save' ? input.value.id : ''))
+    const isCreate = input.action === 'save' && !announcementId
+    const action = input.action === 'save' ? (isCreate ? 'create' : 'save') : input.action
+    const draft = input.action === 'save' ? record(input.value) : {}
+    const body = mutationBody({
+      action,
+      reason: input.reason,
+      idempotencyKey: input.idempotencyKey,
+      version: input.version,
+      ...(input.action === 'save'
+        ? {
+            title: draft.title,
+            summary: draft.summary,
+            content: draft.content,
+            audience: draft.audience,
+            coverUrl: draft.coverUrl,
+            pinned: draft.pinned,
+            publishAt: draft.publishAt,
+          }
+        : {}),
+      ...(!isCreate && announcementId ? { announcementId } : {}),
+    })
+    if (isCreate) {
       await unwrapData(await api.postAnnouncementsMutate(body as never))
     } else {
       await unwrapData(await api.postAnnouncementsByAnnouncementIdMutate({ announcementId }, body as never))

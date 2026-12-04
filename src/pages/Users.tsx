@@ -106,6 +106,6 @@ export default function Users() {
       onClose={() => setStoreBindingAccount(null)}
       onDone={() => { setStoreBindingAccount(null); reload(); messageApi.success('门店绑定已更新') }}
     />}
-    {action && <UserActionModal request={action} stores={options.stores} token={token} onClose={() => setAction(null)} onRefresh={reload} onDone={() => { const id = action.account.accountId; const reset = action.action === 'reset-password'; setAction(null); reload(); setDetailId(id); messageApi.success(reset ? '模拟重置已记录，未修改真实账号密码' : 'Mock 操作已完成，详情中可查看操作记录') }} />}
+    {action && <UserActionModal request={action} stores={options.stores} token={token} onClose={() => setAction(null)} onRefresh={reload} onDone={() => { const id = action.account.accountId; const reset = action.action === 'reset-password'; setAction(null); reload(); setDetailId(id); messageApi.success(reset ? '密码已重置' : '操作已完成，详情中可查看操作记录') }} />}
   </Space>
 }

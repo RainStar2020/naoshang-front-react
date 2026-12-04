@@ -33,7 +33,7 @@ export default function Columns() {
   const confirm = async () => {
     if (!pending) return
     setBusy(true)
-    try { await columnsService.mutate(token, { ...pending, reason: `后台内容维护：${pending.action}` }); setCatalog(await columnsService.catalog(token)); setPending(null); setEditor(null); api.success('专栏Mock操作已完成') }
+    try { await columnsService.mutate(token, { ...pending, reason: `后台内容维护：${pending.action}` }); setCatalog(await columnsService.catalog(token)); setPending(null); setEditor(null); api.success(pending.action === 'save' ? '专栏已保存' : pending.action === 'publish' ? '专栏已发布' : pending.action === 'offline' ? '专栏已下线' : '专栏操作已完成') }
     catch (err) { setSubmitError(err instanceof Error ? err.message : '结果未知，请保留请求号重试'); setBlocked(err instanceof ColumnError && ['VERSION_CONFLICT', 'IDEMPOTENCY_CONFLICT'].includes(err.code)) }
     finally { setBusy(false) }
   }

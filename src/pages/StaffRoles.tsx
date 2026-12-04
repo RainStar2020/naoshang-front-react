@@ -162,7 +162,7 @@ export default function StaffRoles() {
       }
       setEditingRole(null); setCreating(false); setEditing(null); setStatusTarget(null); setPending(null)
       setRefresh(n => n + 1)
-      api.success('Mock 操作已完成，密码不会回显；离职/冻结保留任职记录')
+      api.success('操作已完成，密码不会回显；离职/冻结保留任职记录')
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : '结果未知，请沿用原请求重试')
       if (err instanceof StaffError) setBlocked(true)
@@ -324,7 +324,7 @@ export default function StaffRoles() {
       </Space>}
     </Modal>
 
-    <Modal title="确认提交" open={!!pending} okText={blocked ? '请关闭并刷新' : submitError ? '沿用原请求重试' : '确认 Mock 提交'} confirmLoading={busy} okButtonProps={{ disabled: blocked }} cancelButtonProps={{ disabled: busy || !!submitError && !blocked }} cancelText={blocked ? '关闭并刷新' : '返回修改'} closable={!busy && (!submitError || blocked)} maskClosable={false}
+    <Modal title="确认提交" open={!!pending} okText={blocked ? '请关闭并刷新' : submitError ? '沿用原请求重试' : '确认提交'} confirmLoading={busy} okButtonProps={{ disabled: blocked }} cancelButtonProps={{ disabled: busy || !!submitError && !blocked }} cancelText={blocked ? '关闭并刷新' : '返回修改'} closable={!busy && (!submitError || blocked)} maskClosable={false}
       onCancel={() => { if (!busy && (!submitError || blocked)) { if (blocked) { closeEditors(); setRefresh(n => n + 1) }; setPending(null); setSubmitError('') } }}
       onOk={submit}>
       {pending && <Space direction="vertical" style={{ width: '100%' }}>

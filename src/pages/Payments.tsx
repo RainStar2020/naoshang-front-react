@@ -162,7 +162,7 @@ export default function Payments() {
       setCatalog(await service.catalog(token));
       setPending(null);
       setExporting(null);
-      api.success("Mock请求已提交；任务结果以服务回执为准");
+      api.success("请求已提交，任务结果以服务回执为准");
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "结果未知，请保留请求号重试",
@@ -795,7 +795,7 @@ export default function Payments() {
                 },
                 {
                   key: "receipt",
-                  label: "Mock补偿回执",
+                  label: "补偿回执",
                   children: job.receiptId ?? "—",
                 },
               ]}

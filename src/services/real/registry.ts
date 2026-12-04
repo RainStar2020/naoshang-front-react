@@ -143,12 +143,12 @@ export const liveModules: LiveModule[] = [
     },
     {
       key: 'POST /announcements/mutate', method: 'POST', path: '/announcements/mutate',
-      title: '新建公告。', params: [], actions: [],
+      title: '新建或无路径 id 的保存（create / save）。', params: [], actions: ['create', 'save'],
       invoke: (input) => api.postAnnouncementsMutate(input.request as HqEndpoints['POST /announcements/mutate']['request'], input.options),
     },
     {
       key: 'POST /announcements/:announcementId/mutate', method: 'POST', path: '/announcements/:announcementId/mutate',
-      title: '公告写操作：发布/撤回/更新/删除。', params: ['announcementId'], actions: ['publish', 'unpublish', 'update', 'delete'],
+      title: '公告写操作：保存/发布/下线。', params: ['announcementId'], actions: ['save', 'publish', 'offline'],
       invoke: (input) => api.postAnnouncementsByAnnouncementIdMutate({ announcementId: requiredPath(input, 'announcementId') }, input.request as HqEndpoints['POST /announcements/:announcementId/mutate']['request'], input.options),
     },
   ] },

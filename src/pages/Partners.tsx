@@ -203,7 +203,7 @@ export default function Partners() {
       setBenefits(null);
       setLevelNames(null);
       setRefresh((value) => value + 1);
-      api.success("合伙人Mock操作已完成，操作记录已保存");
+      api.success("合伙人操作已完成，操作记录已保存");
     } catch (err) {
       setSubmitError(
         err instanceof Error ? err.message : "结果未知，请保留原请求号重试",

@@ -186,7 +186,6 @@ export default function Agents() {
   const currentCheck = checkResult && checkResult.regionType === regionType && checkResult.regionCode === regionCode?.trim() ? checkResult : undefined
   return <Space direction="vertical" size={16} style={{ width: '100%' }}>
     <Space style={{ width: '100%', justifyContent: 'space-between' }}><Typography.Title level={3} style={{ margin: 0 }}>区域代理</Typography.Title>{canManage && <Button type="primary" onClick={() => { appointmentForm.resetFields(); setCheckResult(undefined); setCheckError(''); setAppointmentOpen(true) }}>总部直接任命</Button>}</Space>
-    {isMockAuth && <Alert type="warning" message="当前为演示登录，请切换真实 API 模式查看任命和申请；此页不生成虚构代理记录。" />}
     {error && <Alert type="error" message={error} action={<Button onClick={() => setRefresh(v => v + 1)}>重新加载</Button>} />}
     <Tabs activeKey={tab} onChange={setTab} items={[
       { key: 'assignments', label: '代理任命', children: <Card>

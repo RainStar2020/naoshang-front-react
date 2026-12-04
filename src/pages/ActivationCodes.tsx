@@ -52,7 +52,7 @@ export default function ActivationCodes() {
     const action = modal?.action
     setModal(null); setSelected([]); reload()
     if (value?.batchId && action === 'generate') { form.resetFields(); form.setFieldValue('batchId', value.batchId); setQuery({ batchId: value.batchId, page: 1, pageSize: 20 }); setTab('codes') }
-    messageApi.success(action === 'export' ? '所选完整演示码已导出，操作记录已保存' : 'Mock操作已完成；分发/补发不会直接开通权益')
+    messageApi.success(action === 'export' ? '所选完整演示码已导出，操作记录已保存' : '操作已完成；分发/补发不会直接开通权益')
   }
   return <Space direction="vertical" size={20} style={{ width: '100%' }}>{contextHolder}
     <div className="user-page-heading"><div><Typography.Title level={3} style={{ margin: 0 }}>会员 / 专栏激活码</Typography.Title><Typography.Text type="secondary">管理会员/专栏激活码批次、分发、补发与使用追溯；与软件卡发码为两套独立系统，禁止串权。</Typography.Text></div><Space><Button onClick={reload} loading={busy}>刷新</Button>{hasPermission(account, 'activation:generate') && <Button type="primary" disabled={!options} onClick={() => setModal({ action: 'generate', codes: [] })}>批量生成</Button>}</Space></div>

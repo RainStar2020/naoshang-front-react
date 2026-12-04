@@ -1,6 +1,6 @@
 /** 严格解析对账CSV：只接受数据，不执行公式；支持引号、转义引号与CRLF。 */
 export function parsePaymentCsv(source: string) {
-  if (new TextEncoder().encode(source).length > 1024 * 1024) throw new Error('Mock对账文件最多1MB')
+  if (new TextEncoder().encode(source).length > 1024 * 1024) throw new Error('对账文件最多1MB')
   const rows: string[][] = []; let row: string[] = [], field = '', quoted = false, closed = false
   const input = source.replace(/^\uFEFF/, '')
   for (let i = 0; i < input.length; i++) {

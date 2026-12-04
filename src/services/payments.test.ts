@@ -16,7 +16,7 @@ beforeEach(async () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-27T09:00:00+08:00')); vi.resetModules(); const storage = new Map<string, string>()
   vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) })
   service = (await import('./payments')).paymentsService; mock = await import('./mock/payments'); auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 it('只包含服务支持的小程序/H5渠道组合及支付尝试', async () => {
@@ -105,12 +105,12 @@ it('下载原文件保留内容，下载差异受完成状态与审计约束', a
   expect((await service.catalog(token)).audit.filter(row => row.action === 'download')).toHaveLength(2)
 })
 it('操作员可查单对账导出，不可开渠道或补单', async () => {
-  const operator = (await auth.login({ loginAccount: 'hq-payment-operator', password: 'Demo@123456' })).token
+  const operator = (await auth.login({ loginAccount: 'hq-payment-operator', password: 'mock-demo-password' })).token
   await expect(service.mutate(operator, query())).resolves.toBeDefined(); await expect(service.sample(operator, 'ALIPAY', '2026-10-01')).resolves.toBeDefined()
   await expect(service.mutate(operator, config())).rejects.toMatchObject({ code: 'FORBIDDEN' }); await expect(service.mutate(operator, compensate())).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })
 it('只读账号禁止查单和导出，退出禁止查询', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-payment-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-payment-viewer', password: 'mock-demo-password' })).token
   await expect(service.catalog(viewer)).resolves.toBeDefined(); await expect(service.mutate(viewer, query())).rejects.toMatchObject({ code: 'FORBIDDEN' }); await expect(service.sample(viewer, 'ALIPAY', '2026-10-01')).rejects.toMatchObject({ code: 'FORBIDDEN' })
   await auth.logout(); await expect(service.catalog(viewer)).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
 })

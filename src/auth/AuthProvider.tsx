@@ -21,12 +21,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setLoading(false)
   }, [])
 
-  const restore = useCallback(async () => {
+  const restore = useCallback(async (force = false) => {
     const current = ++generation.current
     setError(null)
     try {
       const token = sessionStorage.getItem(TOKEN_KEY)
-      const result = token ? await authService.getSession(token) : null
+      const result = token ? await authService.getSession(token, force) : null
       if (generation.current === current) setSession(result)
     } catch (err) {
       if (generation.current !== current) return
@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const remaining = Date.parse(session.expiresAt) - Date.now()
     if (!Number.isFinite(remaining) || remaining <= 0) { clear('登录已过期，请重新登录'); return }
     const timer = window.setTimeout(() => clear('登录已过期，请重新登录'), Math.min(remaining, 2147483647))
-    const onFocus = () => { void restore() }
+    const onFocus = () => { void restore(true) }
     window.addEventListener('focus', onFocus)
     return () => { clearTimeout(timer); window.removeEventListener('focus', onFocus) }
   }, [session, clear, restore])

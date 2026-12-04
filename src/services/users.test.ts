@@ -14,7 +14,7 @@ beforeEach(async () => {
   })
   service = (await import('./users')).usersService
   auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 const change = (overrides: Partial<UserMutation> = {}): UserMutation => ({ accountId: 'account-1', version: 1, reason: '总部核实后调整', idempotencyKey: crypto.randomUUID(), action: 'freeze', frozen: true, ...overrides } as UserMutation)
 
@@ -64,11 +64,11 @@ describe('用户查询、分页与身份边界', () => {
 
 describe('独立总部权限与会话校验', () => {
   it('无用户模块权限的内容账号无法查询用户', async () => {
-    const session = await auth.login({ loginAccount: 'hq-content', password: 'Demo@123456' })
+    const session = await auth.login({ loginAccount: 'hq-content', password: 'mock-demo-password' })
     await expect(service.list(session.token, { page: 1, pageSize: 10 })).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
   it('用户查询账号可查询，但三个写操作均被拒绝', async () => {
-    const session = await auth.login({ loginAccount: 'hq-users-viewer', password: 'Demo@123456' })
+    const session = await auth.login({ loginAccount: 'hq-users-viewer', password: 'mock-demo-password' })
     expect((await service.detail(session.token, 'account-1')).account.accountId).toBe('account-1')
     const inputs: UserMutation[] = [change(), change({ action: 'change-store', storeId: 'shop-2' }), change({ action: 'reset-password', newPassword: 'New@123456' }), change({ action: 'change-display-id', prefix: 'VIP', serial: '9999' })]
     for (const input of inputs) await expect(service.mutate(session.token, input)).rejects.toMatchObject({ code: 'FORBIDDEN' })

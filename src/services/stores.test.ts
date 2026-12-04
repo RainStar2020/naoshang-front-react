@@ -39,7 +39,7 @@ beforeEach(async () => {
   service = (await import('./stores')).storeService
   auth = (await import('./auth')).authService
   staffService = (await import('./staff')).staffService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -145,12 +145,12 @@ it('不可跨店监管健脑官；不可把店长当健脑官监管', async () =
 })
 
 it('只读账号可查询；无 manage 拒绝写；无模块权限拒绝', async () => {
-  token = (await auth.login({ loginAccount: 'hq-stores-viewer', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-stores-viewer', password: 'mock-demo-password' })).token
   expect((await service.list(token, { page: 1, pageSize: 5 })).total).toBe(4)
   await expect(service.mutate(token, saveProfile())).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  token = (await auth.login({ loginAccount: 'hq-stores-manager', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-stores-manager', password: 'mock-demo-password' })).token
   await service.mutate(token, saveProfile())
-  token = (await auth.login({ loginAccount: 'hq-staff-viewer', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-staff-viewer', password: 'mock-demo-password' })).token
   await expect(service.catalog(token)).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })
 
@@ -160,7 +160,7 @@ it('会话失效拒绝；快照隔离；非法分页与未知门店拒绝', asyn
   expect((await service.list(token, { page: 1, pageSize: 5 })).items[0].name).not.toBe('篡改')
   await auth.logout()
   await expect(service.list(token, { page: 1, pageSize: 5 })).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
   await expect(service.list(token, { page: 0, pageSize: 5 })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
   await expect(service.detail(token, 'missing')).rejects.toMatchObject({ code: 'NOT_FOUND' })
 })

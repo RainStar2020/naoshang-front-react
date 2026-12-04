@@ -20,7 +20,7 @@ beforeEach(async () => {
   auth = (await import('./auth')).authService
   reset = (await import('./mock/trace')).__resetTraceMockForTests
   reset()
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -44,7 +44,7 @@ it('目录含上传契约与统一审计缺口说明；资源 assetId=fileId；�
 })
 
 it('只读账号不可写；无权限拒目录；响应不含密码', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-trace-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-trace-viewer', password: 'mock-demo-password' })).token
   const ready = (await service.resources(viewer, { page: 1, pageSize: 20, status: 'READY' })).items[0]
   await expect(service.mutate(viewer, {
     action: 'quarantine-resource',
@@ -55,9 +55,9 @@ it('只读账号不可写；无权限拒目录；响应不含密码', async () =
   })).rejects.toMatchObject({ code: 'FORBIDDEN' })
   expect(JSON.stringify(await service.catalog(viewer))).not.toMatch(/password|Demo@/i)
 
-  const empty = (await auth.login({ loginAccount: 'hq-empty', password: 'Demo@123456' })).token
+  const empty = (await auth.login({ loginAccount: 'hq-empty', password: 'mock-demo-password' })).token
   await expect(service.catalog(empty)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 
 it('隔离 READY 资源；恢复隔离；幂等可重试', async () => {
@@ -132,7 +132,7 @@ it('仅 FAILED 任务可重试；版本冲突与原因必填；PENDING 不可隔
 })
 
 it('管理账号可写；筛选审计模块；写操作写入聚合审计', async () => {
-  const manager = (await auth.login({ loginAccount: 'hq-trace-manager', password: 'Demo@123456' })).token
+  const manager = (await auth.login({ loginAccount: 'hq-trace-manager', password: 'mock-demo-password' })).token
   const beforeAssets = await service.audits(manager, { page: 1, pageSize: 5, module: 'assets' })
   const beforeAll = await service.audits(manager, { page: 1, pageSize: 5 })
   const ready = (await service.resources(manager, { page: 1, pageSize: 20 }))

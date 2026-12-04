@@ -7,7 +7,7 @@ import { cacheSession } from './real/sessionCache'
 export const isMockAuth = import.meta.env.VITE_HQ_AUTH_MODE === 'mock'
 const mockAuthService = {
   login: (input: HqLoginRequest): Promise<HqSession> => mockLogin(input),
-  getSession: (token: string): Promise<HqSession> => mockGetSession(token),
+  getSession: (token: string, force?: boolean): Promise<HqSession> => mockGetSession(token, force),
   logout: (): Promise<void> => mockLogout(),
 }
 const cachedRealAuthService = cacheSession(realAuthService)

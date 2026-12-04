@@ -11,7 +11,7 @@ beforeEach(async () => {
   vi.resetModules(); const storage = new Map<string, string>()
   vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) })
   service = (await import('./orders')).ordersService; delivery = (await import('./delivery')).deliveryService; auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => vi.restoreAllMocks())
 it('完整结果统计与分页一致，分页不改变分母或金额', async () => {
@@ -109,11 +109,11 @@ it('不存在订单、非法分页和伪造操作被拒绝', async () => {
   await expect(service.mutate(token, { ...confirm(), action: 'refund' } as never)).rejects.toMatchObject({ code: 'INVALID_INPUT' })
 })
 it('只读账号不能履约且退出后禁止读取', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-order-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-order-viewer', password: 'mock-demo-password' })).token
   await expect(service.detail(viewer, 'delivery-demo-order-1')).resolves.toBeDefined(); await expect(service.mutate(viewer, confirm())).rejects.toMatchObject({ code: 'FORBIDDEN' }); await expect(service.mutate(viewer, ship())).rejects.toMatchObject({ code: 'FORBIDDEN' }); await auth.logout(); await expect(service.list(viewer, query())).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
 })
 it('订单操作员无需交付配置权限即可处理订单', async () => {
-  const operator = (await auth.login({ loginAccount: 'hq-order-operator', password: 'Demo@123456' })).token
+  const operator = (await auth.login({ loginAccount: 'hq-order-operator', password: 'mock-demo-password' })).token
   await expect(service.mutate(operator, confirm())).resolves.toBeDefined(); await expect(delivery.catalog(operator)).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })
 it('返回的金额、支付和券对象为副本', async () => {

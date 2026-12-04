@@ -3,7 +3,7 @@ import { ConfigProvider, Spin } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import { HashRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider, useAuth } from './auth/AuthProvider'
-import { RequirePermission, RequireSession } from './auth/RouteGuards'
+import { RequireAnyPermission, RequirePermission, RequireSession } from './auth/RouteGuards'
 import { adminModules, firstAllowedPath, isDedicatedPagePath } from './auth/access'
 import AdminLayout from './layouts/AdminLayout'
 import CourseCms from './pages/CourseCms'
@@ -116,7 +116,7 @@ export default function App() {
                 })}
                 <Route path="/materials" element={<Navigate to="/materials/image" replace />} />
                 <Route path="/revenue" element={<Navigate to="/revenue/settlement" replace />} />
-                <Route path="/session" element={<Suspense fallback={<Spin />}><LiveModulePage /></Suspense>} />
+                <Route path="/session" element={<RequireAnyPermission><Suspense fallback={<Spin />}><LiveModulePage /></Suspense></RequireAnyPermission>} />
                 <Route path="/pricing" element={<Navigate to="/products" replace />} />
                 <Route path="/forbidden" element={<Forbidden />} />
                 <Route path="*" element={<HomeRedirect />} />

@@ -6,9 +6,11 @@ interface ImageUploadProps {
   onChange: (dataUrl: string) => void
   ratio?: '16:9' | '1:1' | '4:3'
   hint?: string
+  /** 商品图可含 webp；课程/CMS 调用方可收窄为 png/jpeg */
+  accept?: string
 }
 
-export default function ImageUpload({ value, onChange, ratio = '16:9', hint }: ImageUploadProps) {
+export default function ImageUpload({ value, onChange, ratio = '16:9', hint, accept = 'image/png,image/jpeg,image/webp' }: ImageUploadProps) {
   const inputRef = useRef<HTMLInputElement>(null)
 
   const pick = async (file: File | undefined) => {
@@ -22,7 +24,7 @@ export default function ImageUpload({ value, onChange, ratio = '16:9', hint }: I
       <input
         ref={inputRef}
         type="file"
-        accept="image/*"
+        accept={accept}
         hidden
         onChange={(e) => {
           pick(e.target.files?.[0])

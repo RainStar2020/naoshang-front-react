@@ -13,7 +13,7 @@ beforeEach(async () => {
   cms = (await import('./cms')).cmsService
   auth = (await import('./auth')).authService
   members = (await import('./members')).membersService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => vi.restoreAllMocks())
 const mutate = (input: CmsMutation) => cms.mutate(token, input)
@@ -165,19 +165,19 @@ it('章节重排保留稳定ID，并由服务重新生成连续顺序', async ()
 describe('权限、版本、资源和审计', () => {
   it('课程查询账号不能编辑或发布', async () => {
     const value = await draft()
-    token = (await auth.login({ loginAccount: 'hq-course-viewer', password: 'Demo@123456' })).token
+    token = (await auth.login({ loginAccount: 'hq-course-viewer', password: 'mock-demo-password' })).token
     expect((await cms.catalog(token)).courses).toHaveLength(10)
     await expect(mutate(save(value))).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(mutate(command('publish'))).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
   it('内容编辑账号能保存草稿但不能发布或下线', async () => {
     const value = await draft()
-    token = (await auth.login({ loginAccount: 'hq-content', password: 'Demo@123456' })).token
+    token = (await auth.login({ loginAccount: 'hq-content', password: 'mock-demo-password' })).token
     await mutate(save(value))
     for (const action of ['publish', 'offline'] as const) await expect(mutate(command(action, 'level-2', 2))).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
   it('无模块权限或已退出的会话不能访问CMS', async () => {
-    token = (await auth.login({ loginAccount: 'hq-members-viewer', password: 'Demo@123456' })).token
+    token = (await auth.login({ loginAccount: 'hq-members-viewer', password: 'mock-demo-password' })).token
     await expect(cms.catalog(token)).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await auth.logout()
     await expect(cms.catalog(token)).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
@@ -218,11 +218,11 @@ describe('权限、版本、资源和审计', () => {
     await expect(cms.upload(token, new File([], 'empty.png', { type: 'image/png' }))).rejects.toMatchObject({ code: 'INVALID_INPUT' })
   })
   it('课程查询账号不能上传资源', async () => {
-    token = (await auth.login({ loginAccount: 'hq-course-viewer', password: 'Demo@123456' })).token
+    token = (await auth.login({ loginAccount: 'hq-course-viewer', password: 'mock-demo-password' })).token
     await expect(cms.upload(token, new File(['image'], 'cover.png', { type: 'image/png' }))).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
   it('未知操作不能绕过发布权限改变课程状态', async () => {
-    token = (await auth.login({ loginAccount: 'hq-content', password: 'Demo@123456' })).token
+    token = (await auth.login({ loginAccount: 'hq-content', password: 'mock-demo-password' })).token
     await expect(mutate({ ...command('offline'), action: 'unknown' } as unknown as CmsMutation)).rejects.toMatchObject({ code: 'INVALID_INPUT' })
     expect((await cms.catalog(token)).courses[1].status).toBe('published')
   })

@@ -57,7 +57,7 @@ export const realAuthService = {
       return session(result.data.token, result.data.expiresAt, result.data.admin)
     } catch (error) { return authError(error, true) }
   },
-  async getSession(token: string): Promise<HqSession> {
+  async getSession(token: string, _force?: boolean): Promise<HqSession> {
     if (!token) throw new AuthError('SESSION_EXPIRED', '请先登录总部账号')
     try {
       const result = await getAuthMe(undefined, { headers: { Authorization: `Bearer ${token}` } })

@@ -13,7 +13,7 @@ beforeEach(async () => {
   vi.resetModules(); const storage = new Map<string, string>()
   vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) })
   service = (await import('./columns')).columnsService; mock = await import('./mock/columns'); auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => vi.useRealTimers())
 it('按账号统计已付和待付，付款不等于授权', async () => {
@@ -96,9 +96,9 @@ it('图文确认独立记录，不混用视频时长', () => {
   expect(mock.writeMockColumnProgress(progress({ chapterId: 'column-memory-article', version: 0, positionSeconds: 0, durationSeconds: 0, completed: true })).percent).toBe(100)
 })
 it('专栏编辑与只读权限在服务层生效', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-column-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-column-viewer', password: 'mock-demo-password' })).token
   await expect(service.records(viewer, id)).resolves.toBeDefined(); await expect(service.mutate(viewer, command('publish'))).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  const editor = (await auth.login({ loginAccount: 'hq-column-editor', password: 'Demo@123456' })).token
+  const editor = (await auth.login({ loginAccount: 'hq-column-editor', password: 'mock-demo-password' })).token
   await expect(service.mutate(editor, save((await service.catalog(editor)).columns[0].draft))).resolves.toBeDefined()
   await expect(service.mutate(editor, command('publish', 2))).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })

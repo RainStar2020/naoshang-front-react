@@ -31,7 +31,7 @@ beforeEach(async () => {
   })
   service = (await import('./staff')).staffService
   auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -140,17 +140,17 @@ it('更新任职支持改角色与姓名；已离职拒绝编辑', async () => {
 })
 
 it('只读账号可查询；角色维护与任职管理分权；无模块权限拒绝', async () => {
-  token = (await auth.login({ loginAccount: 'hq-staff-viewer', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-staff-viewer', password: 'mock-demo-password' })).token
   expect((await service.list(token, { page: 1, pageSize: 5 })).total).toBe(7)
   await expect(service.mutate(token, saveRole())).rejects.toMatchObject({ code: 'FORBIDDEN' })
   await expect(service.mutate(token, create())).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  token = (await auth.login({ loginAccount: 'hq-staff-role-editor', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-staff-role-editor', password: 'mock-demo-password' })).token
   await service.mutate(token, saveRole())
   await expect(service.mutate(token, create())).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  token = (await auth.login({ loginAccount: 'hq-staff-manager', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-staff-manager', password: 'mock-demo-password' })).token
   await service.mutate(token, create())
   await expect(service.mutate(token, saveRole({ version: 2, idempotencyKey: crypto.randomUUID() }))).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  token = (await auth.login({ loginAccount: 'hq-costore-viewer', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-costore-viewer', password: 'mock-demo-password' })).token
   await expect(service.catalog(token)).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })
 
@@ -163,7 +163,7 @@ it('会话失效后拒绝；快照不可改写内存；非法分页与未知操�
   expect((await service.detail(token, 'staff-1')).assignment.status).toBe('ACTIVE')
   await auth.logout()
   await expect(service.list(token, { page: 1, pageSize: 5 })).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
   await expect(service.list(token, { page: 0, pageSize: 5 })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
   await expect(service.detail(token, 'missing')).rejects.toMatchObject({ code: 'NOT_FOUND' })
   await expect(service.mutate(token, { ...setStatus(), action: 'other' as never })).rejects.toMatchObject({ code: 'INVALID_INPUT' })

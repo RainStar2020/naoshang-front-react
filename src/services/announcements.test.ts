@@ -13,7 +13,7 @@ beforeEach(async () => {
   vi.resetModules(); const storage = new Map<string, string>()
   vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) })
   service = (await import('./announcements')).announcementsService; mock = await import('./mock/announcements'); auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 it('完整正常账号为统计分母，分页不改变人数', async () => {
@@ -106,15 +106,15 @@ it('返回快照修改不污染存储', async () => {
   const value = mock.readMockAnnouncement('account-1', id); value.title = '污染'; expect(mock.readMockAnnouncement('account-1', id).title).not.toBe('污染')
 })
 it('编辑账号可保存但不能发布、查询统计', async () => {
-  const value = await draft(); const editor = (await auth.login({ loginAccount: 'hq-announcement-editor', password: 'Demo@123456' })).token
+  const value = await draft(); const editor = (await auth.login({ loginAccount: 'hq-announcement-editor', password: 'mock-demo-password' })).token
   await expect(service.mutate(editor, save(value))).resolves.toBeDefined(); await expect(service.mutate(editor, command('publish', 2))).rejects.toMatchObject({ code: 'FORBIDDEN' }); await expect(service.stats(editor, id)).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })
 it('只读统计账号不能修改与上传，退出后禁止读取', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-announcement-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-announcement-viewer', password: 'mock-demo-password' })).token
   await expect(service.stats(viewer, id)).resolves.toBeDefined(); await expect(service.mutate(viewer, command('publish'))).rejects.toMatchObject({ code: 'FORBIDDEN' }); await expect(service.upload(viewer, new File(['x'], 'x.png', { type: 'image/png' }))).rejects.toMatchObject({ code: 'FORBIDDEN' })
   await auth.logout(); await expect(service.catalog(viewer)).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
 })
 it('公告上传不要求课程编辑权', async () => {
-  const editor = (await auth.login({ loginAccount: 'hq-announcement-editor', password: 'Demo@123456' })).token
+  const editor = (await auth.login({ loginAccount: 'hq-announcement-editor', password: 'mock-demo-password' })).token
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:demo'); await expect(service.upload(editor, new File(['x'], 'x.png', { type: 'image/png' }))).resolves.toMatchObject({ previewUrl: 'blob:demo' })
 })

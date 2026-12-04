@@ -15,7 +15,7 @@ beforeEach(async () => {
   vi.resetModules(); const storage = new Map<string, string>()
   vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) })
   service = (await import('./coupons')).couponsService; mock = await import('./mock/coupons'); auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => vi.restoreAllMocks())
 it('模板已发数量与用户券一致，查询分页取完整集合', async () => {
@@ -117,10 +117,10 @@ it('批次上限、空发放及未授权动作均拒绝', async () => {
   await expect(issue([])).rejects.toThrow('1至50'); await expect(issue(Array.from({ length: 51 }, (_, i) => `account-${i}`))).rejects.toThrow('1至50'); await expect(service.mutate(token, { ...base(), action: 'revoke' } as never)).rejects.toMatchObject({ code: 'INVALID_INPUT' })
 })
 it('发券员不可改模板，只读账号不能发券，退出后禁止查询', async () => {
-  const issuer = (await auth.login({ loginAccount: 'hq-coupon-issuer', password: 'Demo@123456' })).token
+  const issuer = (await auth.login({ loginAccount: 'hq-coupon-issuer', password: 'mock-demo-password' })).token
   const value = (await service.catalog(issuer)).templates[0]; await expect(service.mutate(issuer, save(value))).rejects.toMatchObject({ code: 'FORBIDDEN' })
   await expect(service.mutate(issuer, { ...base(), action: 'issue', templateId: value.templateId, version: value.version, accountIds: ['account-4'] })).resolves.toBeDefined()
-  const viewer = (await auth.login({ loginAccount: 'hq-coupon-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-coupon-viewer', password: 'mock-demo-password' })).token
   await expect(service.mutate(viewer, { ...base(), action: 'issue', templateId: value.templateId, version: 2, accountIds: ['account-6'] })).rejects.toMatchObject({ code: 'FORBIDDEN' }); await auth.logout(); await expect(service.list(viewer, { page: 1, pageSize: 10 })).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
 })
 it('查询返回独立快照，不能通过修改响应改变用户券', () => { const row = owned(); row.snapshot.amount = 1; expect(owned().snapshot.amount).toBe(500) })

@@ -277,7 +277,7 @@ function CarouselGallery({
         </Space>
         <Typography.Text type="secondary">
           最多 12 张；本地 data URL
-          预览并写入浏览器缓存。提交到服务端时才会调用上传接口，第一张同步为封面。
+          预览并写入浏览器缓存。提交时才会调用上传接口，第一张同步为封面。
         </Typography.Text>
       </Space>
     </Card>
@@ -438,7 +438,7 @@ export default function ProductEditor({
         serverVersion: row?.version ?? 0,
       });
       setCacheHint(`本机已缓存 ${saved.updatedAt}`);
-      messageApi.success("已保存到本机缓存（未调用后端）");
+      messageApi.success("已保存草稿到本机（未调用后端）");
     } catch (err) {
       messageApi.error(err instanceof Error ? err.message : "本机缓存失败");
     }
@@ -486,12 +486,12 @@ export default function ProductEditor({
           : draft.content;
       }
       // 无本地新图时跳过 upload API，直接提交商品 JSON
-      const value = {
+      const value: ProductDraft = {
         ...draft,
         content: uploadedContent,
         carouselUrls: uploadedCarousel,
         coverUrl: syncCover(uploadedCarousel, draft.coverUrl),
-        pricePresentation: "standard-only",
+        pricePresentation: "standard-only" as const,
         originalAmount: null,
         activityAmount: null,
         memberPrices: [],
@@ -524,8 +524,8 @@ export default function ProductEditor({
   const discardLocalCache = () => {
     clearProductDraftCache(cacheKey);
     setDraft(normalizeDraft(row));
-    setCacheHint("已清除本机缓存并恢复服务端数据");
-    messageApi.success("已清除本机缓存");
+    setCacheHint("已清除草稿并恢复服务端数据");
+    messageApi.success("已清除草稿");
   };
 
   return (
@@ -540,10 +540,10 @@ export default function ProductEditor({
           关闭
         </Button>,
         <Button key="discard" onClick={discardLocalCache}>
-          清除本机缓存
+          清除草稿
         </Button>,
         <Button key="cache" onClick={cacheLocalOnly}>
-          仅缓存到本机
+          保存草稿
         </Button>,
         <Button
           key="submit"
@@ -551,7 +551,7 @@ export default function ProductEditor({
           loading={submitting}
           onClick={() => void submitToServer()}
         >
-          提交到服务端
+          提交
         </Button>,
       ]}
     >

@@ -17,3 +17,14 @@ export function RequirePermission({ permission, children }: { permission: HqPerm
   const { session } = useAuth()
   return hasPermission(session?.account ?? null, permission) ? <>{children}</> : <Navigate to="/forbidden" replace />
 }
+
+/** 账号 active、已获总部授权、且至少有一个权限码，否则跳转 /forbidden。 */
+export function RequireAnyPermission({ children }: { children: React.ReactNode }) {
+  const { session } = useAuth()
+  const account = session?.account
+  const allowed = !!account
+    && account.headquartersAuthorized
+    && account.status === 'active'
+    && account.permissions.length > 0
+  return allowed ? <>{children}</> : <Navigate to="/forbidden" replace />
+}

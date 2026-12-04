@@ -130,7 +130,7 @@ export default function CourseUpload() {
               </div>
               <div className="form-item">
                 <label className="form-label"><span className="required">*</span>课程封面</label>
-                <ImageUpload value={cover} onChange={setCover} ratio="16:9" hint="上传封面图，建议 16:9" />
+                <ImageUpload value={cover} onChange={setCover} ratio="16:9" hint="上传封面图，建议 16:9" accept="image/png,image/jpeg" />
                 <div className="form-hint">支持 JPG / PNG，大小不超过 10MB</div>
               </div>
             </div>
@@ -143,7 +143,7 @@ export default function CourseUpload() {
               items={lessons}
               onAdd={addFiles(setLessons)}
               onRemove={removeFile(setLessons)}
-              accept="video/*"
+              accept="video/mp4"
               title="上传课时视频"
             />
             <div className="form-hint" style={{ marginTop: 10 }}>

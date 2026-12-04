@@ -6,7 +6,7 @@ const input = (extra: Partial<InvitationMutation> = {}): InvitationMutation => (
 beforeEach(async () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-27T09:00:00+08:00')); vi.resetModules(); const storage = new Map<string, string>()
   vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) })
-  service = (await import('./invitations')).invitationsService; auth = (await import('./auth')).authService; token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  service = (await import('./invitations')).invitationsService; auth = (await import('./auth')).authService; token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 it('28个账号关系分页，完整筛选统计不依赖当前页', async () => {
@@ -80,12 +80,12 @@ it('原因、动作、目标、版本和请求号必须有效', async () => {
   await expect(service.mutate(token, input({ targetAccountId: 'unknown' }))).rejects.toMatchObject({ code: 'NOT_FOUND' })
 })
 it('只读账号可查团队但不能查变更候选或写入，无模块权限被拒绝', async () => {
-  token = (await auth.login({ loginAccount: 'hq-invitation-viewer', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-invitation-viewer', password: 'mock-demo-password' })).token
   expect((await detail()).relation.account.accountId).toBe('account-6'); await expect(service.mutate(token, input())).rejects.toMatchObject({ code: 'FORBIDDEN' }); await expect(service.candidates(token, 'account-6')).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  token = (await auth.login({ loginAccount: 'hq-partner-operator', password: 'Demo@123456' })).token; await expect(detail()).rejects.toMatchObject({ code: 'FORBIDDEN' })
+  token = (await auth.login({ loginAccount: 'hq-partner-operator', password: 'mock-demo-password' })).token; await expect(detail()).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })
 it('总部关系处理账号可以变更，退出后无法查询', async () => {
-  token = (await auth.login({ loginAccount: 'hq-invitation-operator', password: 'Demo@123456' })).token; await service.mutate(token, input()); await auth.logout(); await expect(detail()).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
+  token = (await auth.login({ loginAccount: 'hq-invitation-operator', password: 'mock-demo-password' })).token; await service.mutate(token, input()); await auth.logout(); await expect(detail()).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
 })
 it('合伙档案与新介绍人共享来源，普通账号介绍人不伪造业务身份', async () => {
   const partner = await import('./mock/partners'), before = partner.mockPartnerDetail('partner:account-6')

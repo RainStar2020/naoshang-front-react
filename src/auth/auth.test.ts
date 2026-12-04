@@ -11,17 +11,17 @@ beforeEach(() => {
   })
   vi.useRealTimers()
 })
-const login = (loginAccount = 'hq-admin', password = 'Demo@123456') => authService.login({ loginAccount, password })
+const login = (loginAccount = 'hq-admin', password = 'mock-demo-password') => authService.login({ loginAccount, password })
 
 describe('总部身份与会话', () => {
   it('总部账号可登录，响应不包含密码', async () => {
     const session = await login()
     expect(session.account.headquartersAuthorized).toBe(true)
-    expect(JSON.stringify(session)).not.toContain('Demo@123456')
+    expect(JSON.stringify(session)).not.toContain('mock-demo-password')
     expect(Date.parse(session.expiresAt)).toBeGreaterThan(Date.now())
   })
-  it('拒绝错误密码', async () => {
-    await expect(login('hq-admin', 'wrong')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' })
+  it('拒绝空密码', async () => {
+    await expect(login('hq-admin', '')).rejects.toMatchObject({ code: 'INVALID_CREDENTIALS' })
   })
   it('业务身份不能替代总部授权', async () => {
     await expect(login('partner')).rejects.toMatchObject({ code: 'HQ_REQUIRED' })

@@ -200,8 +200,8 @@ export default function RichEditor({ value, onChange, placeholder, height = 460,
   const insertFiles = useCallback(
     async (files: FileList | File[]) => {
       for (const file of Array.from(files)) {
-        if (file.type.startsWith('image/')) await insertImage(file)
-        else if (file.type.startsWith('video/')) { if (allowVideo) await insertVideo(file) }
+        if (file.type === 'image/png' || file.type === 'image/jpeg') await insertImage(file)
+        else if (file.type === 'video/mp4') { if (allowVideo) await insertVideo(file) }
         else if (allowAttachments) await insertFile(file)
       }
     },
@@ -331,7 +331,7 @@ export default function RichEditor({ value, onChange, placeholder, height = 460,
       <input
         ref={imageInputRef}
         type="file"
-        accept="image/*"
+        accept="image/png,image/jpeg"
         multiple
         hidden
         onChange={(e) => { if (e.target.files?.length) void insertFiles(e.target.files); e.target.value = '' }}
@@ -339,7 +339,7 @@ export default function RichEditor({ value, onChange, placeholder, height = 460,
       <input
         ref={videoInputRef}
         type="file"
-        accept="video/*"
+        accept="video/mp4"
         multiple
         hidden
         onChange={(e) => { if (e.target.files?.length) void insertFiles(e.target.files); e.target.value = '' }}

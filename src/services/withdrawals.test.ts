@@ -20,7 +20,7 @@ beforeEach(async () => {
   auth = (await import('./auth')).authService
   reset = (await import('./mock/withdrawals')).__resetWithdrawalsMockForTests
   reset()
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -49,7 +49,7 @@ it('详情提示不改余额；关联 HQ-22 流水只读；不暴露密码', asy
 })
 
 it('查询账号不可审核；同意后为 PROCESSING 非 SUCCEEDED；幂等可重放', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-withdrawals-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-withdrawals-viewer', password: 'mock-demo-password' })).token
   const draft: WithdrawalMutation = {
     action: 'approve',
     withdrawalId: 'wd-pending-001',
@@ -58,7 +58,7 @@ it('查询账号不可审核；同意后为 PROCESSING 非 SUCCEEDED；幂等可
     idempotencyKey: crypto.randomUUID(),
   }
   await expect(service.mutate(viewer, draft)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
   await expect(service.mutate(token, { ...draft, reason: '', idempotencyKey: crypto.randomUUID() })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
   await expect(service.mutate(token, { ...draft, reason: '  ', idempotencyKey: crypto.randomUUID() })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
   const key = crypto.randomUUID()

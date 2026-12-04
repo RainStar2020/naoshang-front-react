@@ -12,7 +12,7 @@ beforeEach(async () => {
   vi.resetModules(); const storage = new Map<string, string>()
   vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) })
   service = (await import('./delivery')).deliveryService; mock = await import('./mock/delivery'); auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => vi.restoreAllMocks())
 it('默认按账号绑定有效门店，未绑定或停业绑定不伪造默认值', () => {
@@ -109,11 +109,11 @@ it('策略需原因、版本与已知模式', async () => {
   await expect(service.mutate(token, { ...policy('HEADQUARTERS'), reason: '' })).rejects.toThrow('原因'); await service.mutate(token, policy('HEADQUARTERS')); await expect(service.mutate(token, policy('BOUND_STORE'))).rejects.toMatchObject({ code: 'VERSION_CONFLICT' })
 })
 it('操作员可调整和发货但无策略权限', async () => {
-  const operator = (await auth.login({ loginAccount: 'hq-delivery-operator', password: 'Demo@123456' })).token
+  const operator = (await auth.login({ loginAccount: 'hq-delivery-operator', password: 'mock-demo-password' })).token
   await expect(service.mutate(operator, change())).resolves.toBeDefined(); await expect(service.mutate(operator, ship())).resolves.toBeDefined(); await expect(service.mutate(operator, policy('HEADQUARTERS'))).rejects.toMatchObject({ code: 'FORBIDDEN' }); await expect(service.checkoutPreview(operator, 'account-1', 'product-software')).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })
 it('只读账号不能写，退出后禁止查询', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-delivery-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-delivery-viewer', password: 'mock-demo-password' })).token
   await expect(service.catalog(viewer)).resolves.toBeDefined(); await expect(service.mutate(viewer, change())).rejects.toMatchObject({ code: 'FORBIDDEN' }); await auth.logout(); await expect(service.catalog(viewer)).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
 })
 it('返回订单副本不能污染记录', async () => { const value = await service.catalog(token); value.orders[0].deliveryStoreName = '污染'; expect((await service.catalog(token)).orders[0].deliveryStoreName).not.toBe('污染') })

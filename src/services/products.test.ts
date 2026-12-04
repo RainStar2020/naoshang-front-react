@@ -13,7 +13,7 @@ beforeEach(async () => {
   vi.resetModules(); const storage = new Map<string, string>()
   vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) })
   service = (await import('./products')).productsService; mock = await import('./mock/products'); auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => vi.restoreAllMocks())
 it('目录提供五类商品、四类固定履约类型和分单位金额', async () => {
@@ -95,12 +95,12 @@ it('请求幂等及乐观版本冲突', async () => {
   await expect(service.mutate(token, { ...request, reason: '篡改' })).rejects.toMatchObject({ code: 'IDEMPOTENCY_CONFLICT' }); await expect(service.mutate(token, command('off-sale'))).rejects.toMatchObject({ code: 'VERSION_CONFLICT' })
 })
 it('编辑权限不能发布或修改分类/类型，上传不要求课程权限', async () => {
-  const value = await draft(); const editor = (await auth.login({ loginAccount: 'hq-product-editor', password: 'Demo@123456' })).token
+  const value = await draft(); const editor = (await auth.login({ loginAccount: 'hq-product-editor', password: 'mock-demo-password' })).token
   await expect(service.mutate(editor, save(value))).resolves.toBeDefined(); await expect(service.mutate(editor, command('on-sale', 2))).rejects.toMatchObject({ code: 'FORBIDDEN' }); await expect(service.mutate(editor, { ...base(), action: 'rename-type', code: 'PHYSICAL', title: '新标题' })).rejects.toMatchObject({ code: 'FORBIDDEN' })
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:demo'); await expect(service.upload(editor, new File(['x'], 'x.png', { type: 'image/png' }))).resolves.toMatchObject({ previewUrl: 'blob:demo' })
 })
 it('只读权限拒绝写入，退出拒绝读取', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-product-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-product-viewer', password: 'mock-demo-password' })).token
   await expect(service.catalog(viewer)).resolves.toBeDefined(); await expect(service.mutate(viewer, command('on-sale'))).rejects.toMatchObject({ code: 'FORBIDDEN' }); await auth.logout(); await expect(service.catalog(viewer)).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
 })
 it('HQ-07专栏商品关联来自统一目录，新增专栏类型商品可选', async () => {

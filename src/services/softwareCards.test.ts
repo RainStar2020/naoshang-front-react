@@ -12,7 +12,7 @@ beforeEach(async () => {
   service = (await import('./softwareCards')).softwareCardsService
   auth = (await import('./auth')).authService
   members = (await import('./members')).membersService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => vi.useRealTimers())
 const base = () => ({ reason: '测试总部软件卡管理', idempotencyKey: crypto.randomUUID() })
@@ -220,14 +220,14 @@ describe('库存补发、完整码披露及追溯', () => {
 describe('总部权限与无外部激活入口', () => {
   it('软件卡只读账号可查询但不能执行写入或导出', async () => {
     const type = (await service.catalog(token)).types[0], a = await card(), old = await card('sw-card-2')
-    token = (await auth.login({ loginAccount: 'hq-software-viewer', password: 'Demo@123456' })).token
+    token = (await auth.login({ loginAccount: 'hq-software-viewer', password: 'mock-demo-password' })).token
     expect((await service.list(token, { page: 1, pageSize: 10 })).total).toBe(12)
     const inputs: SoftwareMutation[] = [importRequest(), saveType(type), assign([a]), { ...base(), action: 'deliver', cards: pick([old]) }, { ...base(), action: 'retire', cards: pick([a]) }, { ...base(), action: 'replace', oldCard: pick([old])[0], replacementCard: pick([a])[0] }]
     for (const input of inputs) await expect(service.mutate(token, input)).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(service.export(token, { ...base(), cards: pick([a]) })).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
   it('软件卡与会员激活码权限独立，退出后不能继续查询', async () => {
-    token = (await auth.login({ loginAccount: 'hq-codes-viewer', password: 'Demo@123456' })).token
+    token = (await auth.login({ loginAccount: 'hq-codes-viewer', password: 'mock-demo-password' })).token
     await expect(service.catalog(token)).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await auth.logout()
     await expect(service.detail(token, 'sw-card-1')).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })

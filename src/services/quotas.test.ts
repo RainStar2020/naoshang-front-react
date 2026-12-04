@@ -10,7 +10,7 @@ function invariant(value: Awaited<ReturnType<typeof detail>>) { for (const row o
 beforeEach(async () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-27T09:00:00+08:00')); vi.resetModules(); const storage = new Map<string, string>()
   vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) })
-  service = (await import('./quotas')).quotasService; mock = await import('./mock/quotas'); auth = (await import('./auth')).authService; token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  service = (await import('./quotas')).quotasService; mock = await import('./mock/quotas'); auth = (await import('./auth')).authService; token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 it('完整结果统计不受分页影响，默认只有一个特定联创可充值', async () => {
@@ -66,7 +66,7 @@ it('特定联创冻结或年度到期后仍有资格标记但不可充值', asyn
   expect((await detail()).owner.eligibility).toMatchObject({ qualified: true, canRecharge: false }); await expect(service.recharge(token, input())).rejects.toMatchObject({ code: 'INVALID_STATE' })
 })
 it('年度到期状态不受页面缓存影响，历史余额仍可查询', async () => {
-  vi.setSystemTime(new Date('2028-01-01T00:00:00+08:00')); token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  vi.setSystemTime(new Date('2028-01-01T00:00:00+08:00')); token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
   expect((await detail()).owner).toMatchObject({ partnerStatus: 'EXPIRED', eligibility: { qualified: true, canRecharge: false } }); await expect(service.recharge(token, input())).rejects.toMatchObject({ code: 'INVALID_STATE' })
 })
 it('类型、数量、原因及请求号均校验，拒绝不存在账号', async () => {
@@ -74,10 +74,10 @@ it('类型、数量、原因及请求号均校验，拒绝不存在账号', asyn
   await expect(service.recharge(token, input({ targetAccountId: 'account-1' }))).rejects.toMatchObject({ code: 'NOT_FOUND' })
 })
 it('名额只读账号、普通合伙后台账号与退出会话不能充值', async () => {
-  token = (await auth.login({ loginAccount: 'hq-quota-viewer', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-quota-viewer', password: 'mock-demo-password' })).token
   expect((await detail()).owner.ownerAccountId).toBe('account-24'); await expect(service.recharge(token, input())).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  token = (await auth.login({ loginAccount: 'hq-partner-operator', password: 'Demo@123456' })).token
-  await expect(detail()).rejects.toMatchObject({ code: 'FORBIDDEN' }); token = (await auth.login({ loginAccount: 'hq-quota-operator', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-partner-operator', password: 'mock-demo-password' })).token
+  await expect(detail()).rejects.toMatchObject({ code: 'FORBIDDEN' }); token = (await auth.login({ loginAccount: 'hq-quota-operator', password: 'mock-demo-password' })).token
   await service.recharge(token, input()); await auth.logout(); await expect(detail()).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
 })
 it('总部服务无个人支付、划转、释放或活动退款接口', () => {

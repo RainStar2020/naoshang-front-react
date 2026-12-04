@@ -17,7 +17,7 @@ beforeEach(async () => {
   })
   service = (await import('./transfers')).transferService
   auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -50,7 +50,7 @@ it('详情提示双方同意不等于已迁移；不暴露密码', async () => {
 })
 
 it('查询账号不可仲裁；备注必填；成功后状态为 REJECTED 且不伪造迁移', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-transfers-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-transfers-viewer', password: 'mock-demo-password' })).token
   const draft: TransferMutation = {
     action: 'force-reject',
     applicationId: 'transfer-app-1',
@@ -60,7 +60,7 @@ it('查询账号不可仲裁；备注必填；成功后状态为 REJECTED 且不
   }
   await expect(service.mutate(viewer, draft)).rejects.toMatchObject({ code: 'FORBIDDEN' })
   // mock 会话单例：viewer 登录会顶掉 admin，须重新登录
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
   const key = crypto.randomUUID()
   const ok = await service.mutate(token, { ...draft, idempotencyKey: key })
   expect(ok).toMatchObject({ action: 'force-reject', mockOnly: true })
@@ -148,7 +148,7 @@ it('仅双方同意且待迁移时可登记服务端回执；版本冲突拒绝�
 })
 
 it('无转店权限账号拒绝访问', async () => {
-  const empty = (await auth.login({ loginAccount: 'hq-training-viewer', password: 'Demo@123456' })).token
+  const empty = (await auth.login({ loginAccount: 'hq-training-viewer', password: 'mock-demo-password' })).token
   await expect(service.catalog(empty)).rejects.toMatchObject({ code: 'FORBIDDEN' })
   await expect(service.list(empty, { page: 1, pageSize: 10 })).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })

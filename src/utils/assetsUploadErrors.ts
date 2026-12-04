@@ -1,6 +1,6 @@
 /** 总部资产上传契约缺失时的统一错误识别与文案。 */
 export const ASSETS_UPLOAD_UNAVAILABLE_MESSAGE =
-  '总部后台尚未开通图片上传接口（需实现 POST /api/hq/assets，见 docs/hq-api-doc.md）。本地预览图无法入库；请后端补齐后再提交带新图的商品。若本次没有新本地图，可先删除本地预览图后再「提交到服务端」只保存商品信息。'
+  '总部后台尚未开通图片上传接口（需实现 POST /api/hq/assets，见 docs/hq-api-doc.md）。本地预览图无法入库；请后端补齐后再提交带新图的商品。若本次没有新本地图，可先删除本地预览图后再「提交」只保存商品信息。'
 
 function readErrorMeta(error: unknown): { message: string; code?: unknown; status?: unknown } {
   if (!error) return { message: '' }

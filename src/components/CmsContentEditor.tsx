@@ -15,9 +15,10 @@ export function CmsAssetInput({ value, onChange, token, kind = 'image', label, u
         <Input aria-label={label} placeholder="填写HTTPS资源地址，或使用Mock上传" value={value} onChange={(event) => onChange(event.target.value)} />
         <Upload
           showUploadList={false}
-          accept={kind === 'image' ? 'image/png,image/jpeg,image/webp' : 'video/mp4'}
+          accept={kind === 'image' ? 'image/png,image/jpeg' : 'video/mp4'}
           beforeUpload={(file) => {
-            if (!file.type.startsWith(`${kind}/`)) {
+            const allowed = kind === 'image' ? ['image/png', 'image/jpeg'] : ['video/mp4']
+            if (!allowed.includes(file.type)) {
               messageApi.error('文件类型与当前资源字段不符')
               return false
             }

@@ -15,7 +15,7 @@ beforeEach(async () => {
   auth = (await import('./auth')).authService
   members = (await import('./members')).membersService
   consumer = await import('./mock/activationCodes')
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => vi.useRealTimers())
 const base = () => ({ reason: '测试总部激活码管理', idempotencyKey: crypto.randomUUID() })
@@ -203,14 +203,14 @@ describe('Mock用户预览确认与永久学习授权', () => {
 describe('权限、导出与操作追溯', () => {
   it('只读账号可查询脱敏数据，但不能生成、分发或导出完整码', async () => {
     const code = (await service.detail(token, 'demo-code-1')).code
-    token = (await auth.login({ loginAccount: 'hq-codes-viewer', password: 'Demo@123456' })).token
+    token = (await auth.login({ loginAccount: 'hq-codes-viewer', password: 'mock-demo-password' })).token
     expect((await service.list(token, { page: 1, pageSize: 10 })).total).toBe(12)
     await expect(service.mutate(token, generate())).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(service.mutate(token, { ...base(), action: 'issue', codes: selection([code]), accountId: 'account-1', memberId: null, storeId: null })).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await expect(service.export(token, { ...base(), codes: selection([code]) })).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
   it('会话失效或仅有课程权限不能访问激活码服务', async () => {
-    token = (await auth.login({ loginAccount: 'hq-content', password: 'Demo@123456' })).token
+    token = (await auth.login({ loginAccount: 'hq-content', password: 'mock-demo-password' })).token
     await expect(service.options(token)).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await auth.logout()
     await expect(service.list(token, { page: 1, pageSize: 10 })).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })

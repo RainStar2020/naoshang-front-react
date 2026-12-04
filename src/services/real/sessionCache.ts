@@ -2,7 +2,7 @@ import type { HqLoginRequest, HqSession } from '../../types/auth'
 
 interface SessionService {
   login(input: HqLoginRequest): Promise<HqSession>
-  getSession(token: string): Promise<HqSession>
+  getSession(token: string, force?: boolean): Promise<HqSession>
   logout(): Promise<void>
 }
 
@@ -21,12 +21,12 @@ export function cacheSession(service: SessionService) {
       if (current === generation) cached = result
       return result
     },
-    getSession(token: string): Promise<HqSession> {
-      if (cached?.token === token && Date.parse(cached.expiresAt) > Date.now()) return Promise.resolve(cached)
-      if (pending?.token === token) return pending.promise
+    getSession(token: string, force?: boolean): Promise<HqSession> {
+      if (!force && cached?.token === token && Date.parse(cached.expiresAt) > Date.now()) return Promise.resolve(cached)
+      if (!force && pending?.token === token) return pending.promise
       clearSessionCache()
       const current = generation
-      const promise = Promise.resolve().then(() => service.getSession(token)).then((result) => {
+      const promise = Promise.resolve().then(() => service.getSession(token, force)).then((result) => {
         if (current === generation) cached = result
         return result
       }).finally(() => { if (current === generation) pending = null })

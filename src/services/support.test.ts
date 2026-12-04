@@ -20,7 +20,7 @@ beforeEach(async () => {
   auth = (await import('./auth')).authService
   reset = (await import('./mock/support')).__resetSupportMockForTests
   reset()
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -40,7 +40,7 @@ it('目录含协议缺口说明与客服配置；反馈汇总；完整客服仍�
 })
 
 it('只读账号不可写；无权限拒目录；响应不含密码', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-support-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-support-viewer', password: 'mock-demo-password' })).token
   await expect(service.mutate(viewer, {
     action: 'save-support-config',
     version: 1,
@@ -53,9 +53,9 @@ it('只读账号不可写；无权限拒目录；响应不含密码', async () =
   const cat = await service.catalog(viewer)
   expect(JSON.stringify(cat)).not.toMatch(/password|Demo@/i)
 
-  const empty = (await auth.login({ loginAccount: 'hq-empty', password: 'Demo@123456' })).token
+  const empty = (await auth.login({ loginAccount: 'hq-empty', password: 'mock-demo-password' })).token
   await expect(service.catalog(empty)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 
 it('保存并发布协议；同类型旧版下线；幂等可重试', async () => {
@@ -178,7 +178,7 @@ it('客服配置可保存电话与反馈图片上限；完整客服标志仍为 
 })
 
 it('标记反馈已处理；管理账号可写；筛选 OPEN', async () => {
-  const manager = (await auth.login({ loginAccount: 'hq-support-manager', password: 'Demo@123456' })).token
+  const manager = (await auth.login({ loginAccount: 'hq-support-manager', password: 'mock-demo-password' })).token
   const openList = await service.feedbackList(manager, { page: 1, pageSize: 20, status: 'OPEN' })
   expect(openList.items.every((i) => i.status === 'OPEN')).toBe(true)
   const target = openList.items.find((i) => i.feedbackId === 'fb-open-001')!

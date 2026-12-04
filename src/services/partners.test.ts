@@ -11,7 +11,7 @@ beforeEach(async () => {
   vi.useFakeTimers(); vi.setSystemTime(new Date('2026-10-27T09:00:00+08:00')); vi.resetModules(); const storage = new Map<string, string>()
   vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) })
   service = (await import('./partners')).partnersService; mock = await import('./mock/partners'); auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 it('等级映射、名额占用和任务目标独立返回，联创无下一档', async () => {
@@ -87,7 +87,7 @@ it('提交后账号被冻结，任务回执失败而不晋升', async () => {
   vi.advanceTimersByTime(1100); const detail = await profile(input.contextId); expect(detail.receipts[0].status).toBe('FAILED'); expect(detail.profile.partnerLevel).toBe('DEMO-ANGEL')
 })
 it('年度到期会阻止新操作，页面不自动续开年度', async () => {
-  vi.setSystemTime(new Date('2028-01-01T00:00:00+08:00')); token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token; const detail = await profile(); expect(detail.profile).toMatchObject({ annualStatus: 'EXPIRED', frozen: true, allowedActions: [] })
+  vi.setSystemTime(new Date('2028-01-01T00:00:00+08:00')); token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token; const detail = await profile(); expect(detail.profile).toMatchObject({ annualStatus: 'EXPIRED', frozen: true, allowedActions: [] })
 })
 it('权益说明可以编辑但不能改写固定规则', async () => {
   const level = (await service.catalog(token)).levels[0]; await service.mutate(token, { action: 'save-benefits', partnerLevel: level.partnerLevel, version: 1, summary: '新版等级权益说明', content: level.content, quotaOccupancy: 999, taskTarget: 999, reason: '验收说明维护', idempotencyKey: crypto.randomUUID() } as unknown as PartnerMutation)
@@ -102,12 +102,12 @@ it('上传使用等级说明权限，不依赖课程编辑权', async () => {
   vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:demo'); await expect(service.upload(token, new File(['x'], 'x.png', { type: 'image/png' }))).resolves.toMatchObject({ previewUrl: 'blob:demo' })
 })
 it('操作员可人工升级但不可维护说明，无总部代领任务服务', async () => {
-  const operator = (await auth.login({ loginAccount: 'hq-partner-operator', password: 'Demo@123456' })).token
+  const operator = (await auth.login({ loginAccount: 'hq-partner-operator', password: 'mock-demo-password' })).token
   await expect(service.mutate(operator, upgrade())).resolves.toBeDefined(); const level = (await service.catalog(operator)).levels[0]
   await expect(service.mutate(operator, { action: 'save-benefits', partnerLevel: level.partnerLevel, version: 1, summary: '越权', content: level.content, reason: '越权测试', idempotencyKey: crypto.randomUUID() })).rejects.toMatchObject({ code: 'FORBIDDEN' }); expect(service).not.toHaveProperty('claim')
 })
 it('只读账号不能写入，退出后不能查询', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-partner-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-partner-viewer', password: 'mock-demo-password' })).token
   await expect(service.list(viewer, { page: 1, pageSize: 10 })).resolves.toBeDefined(); await expect(service.mutate(viewer, upgrade())).rejects.toMatchObject({ code: 'FORBIDDEN' }); await auth.logout(); await expect(service.catalog(viewer)).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })
 })
 it('空原因、非法分页和未注册操作被拒绝', async () => {

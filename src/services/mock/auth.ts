@@ -67,14 +67,14 @@ function validateAccount(account: HqAccount) {
 
 export async function mockLogin(input: HqLoginRequest): Promise<HqSession> {
   const account = accounts[input.loginAccount]
-  if (!account || input.password !== 'Demo@123456') throw new AuthError('INVALID_CREDENTIALS', '账号或密码不正确')
+  if (!account || !String(input.password || '').trim()) throw new AuthError('INVALID_CREDENTIALS', '账号或密码不正确')
   validateAccount(account)
   const session: HqSession = { token: `mock-hq-${crypto.randomUUID()}`, expiresAt: new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString(), account: { ...account, permissions: [...account.permissions] } }
   sessionStorage.setItem(SESSION_KEY, JSON.stringify(session))
   return session
 }
 
-export async function mockGetSession(token: string): Promise<HqSession> {
+export async function mockGetSession(token: string, _force?: boolean): Promise<HqSession> {
   const session = readSession()
   if (!session || session.token !== token || !Number.isFinite(Date.parse(session.expiresAt)) || Date.parse(session.expiresAt) <= Date.now()) {
     throw new AuthError('SESSION_EXPIRED', '登录已失效，请重新登录')

@@ -10,7 +10,7 @@ beforeEach(async () => {
   vi.stubGlobal('sessionStorage', { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) })
   service = (await import('./members')).membersService
   auth = (await import('./auth')).authService
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 const input = (overrides: Partial<EntitlementMutation> = {}): EntitlementMutation => ({ memberId: 'member-1', accountId: 'account-1', contextId: 'child:account-1:1', membershipTierId: 'demo-tier-1', action: 'grant', version: 1, reason: '总部核实后人工处理', idempotencyKey: crypto.randomUUID(), ...overrides })
 
@@ -98,12 +98,12 @@ describe('永久学习权益与组内解锁', () => {
 
 describe('权限、幂等与追溯', () => {
   it('学员只读账号可以查询，不能执行任意权益操作', async () => {
-    token = (await auth.login({ loginAccount: 'hq-members-viewer', password: 'Demo@123456' })).token
+    token = (await auth.login({ loginAccount: 'hq-members-viewer', password: 'mock-demo-password' })).token
     expect((await service.detail(token, 'member-1')).member.memberId).toBe('member-1')
     for (const action of ['grant', 'revoke', 'restore'] as const) await expect(service.mutate(token, input({ action }))).rejects.toMatchObject({ code: 'FORBIDDEN' })
   })
   it('普通用户查询权限不能访问孩子档案，失效会话不能读写', async () => {
-    token = (await auth.login({ loginAccount: 'hq-users-viewer', password: 'Demo@123456' })).token
+    token = (await auth.login({ loginAccount: 'hq-users-viewer', password: 'mock-demo-password' })).token
     await expect(service.detail(token, 'member-1')).rejects.toMatchObject({ code: 'FORBIDDEN' })
     await auth.logout()
     await expect(service.mutate(token, input())).rejects.toMatchObject({ code: 'SESSION_EXPIRED' })

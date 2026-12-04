@@ -21,7 +21,7 @@ beforeEach(async () => {
   auth = (await import('./auth')).authService
   reset = (await import('./mock/promo-materials')).__resetPromoMaterialsMockForTests
   reset()
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -61,7 +61,7 @@ it('目录含合图与视频 H5 缺口；列表覆盖图文视频与缺区草稿
 })
 
 it('查询账号不可编辑；详情不含伪终图与密码', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-materials-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-materials-viewer', password: 'mock-demo-password' })).token
   const draft: PromoMaterialMutation = {
     action: 'publish',
     materialId: 'pm-image-draft-1',
@@ -74,7 +74,7 @@ it('查询账号不可编辑；详情不含伪终图与密码', async () => {
   expect(detail.composeGapNote).toMatch(/不得|伪终图|服务端/)
   expect(detail.template.qrRegion).toEqual({ x: 0.7, y: 0.75, width: 0.2, height: 0.2 })
   expect(JSON.stringify(detail)).not.toMatch(/password|Demo@|composedUrl|finalImage/i)
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 
 it('图片无二维码区不可发布；非正方形拒绝；框选后可发布；幂等可重放', async () => {
@@ -279,7 +279,7 @@ it('非法区域、版本冲突、原因必填、草稿删除与下线', async (
 })
 
 it('编辑账号可写；内容演示账号含素材编辑权；无权限账号拒绝目录', async () => {
-  const editor = (await auth.login({ loginAccount: 'hq-materials-editor', password: 'Demo@123456' })).token
+  const editor = (await auth.login({ loginAccount: 'hq-materials-editor', password: 'mock-demo-password' })).token
   const ok = await service.mutate(editor, {
     action: 'save',
     materialId: 'pm-article-1',
@@ -301,10 +301,10 @@ it('编辑账号可写；内容演示账号含素材编辑权；无权限账号�
   expect(ok.template.summary).toBe('更新摘要')
   expect(ok.template.qrSlotAtEnd).toBe(true)
 
-  const content = (await auth.login({ loginAccount: 'hq-content', password: 'Demo@123456' })).token
+  const content = (await auth.login({ loginAccount: 'hq-content', password: 'mock-demo-password' })).token
   const list = await service.list(content, { page: 1, pageSize: 5 })
   expect(list.total).toBeGreaterThan(0)
 
-  const empty = (await auth.login({ loginAccount: 'hq-empty', password: 'Demo@123456' })).token
+  const empty = (await auth.login({ loginAccount: 'hq-empty', password: 'mock-demo-password' })).token
   await expect(service.catalog(empty)).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })

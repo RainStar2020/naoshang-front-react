@@ -20,7 +20,7 @@ beforeEach(async () => {
   auth = (await import('./auth')).authService
   reset = (await import('./mock/income')).__resetIncomeMockForTests
   reset()
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
 })
 afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
@@ -62,7 +62,7 @@ it('筛选门店/结算状态；详情含引擎缺口说明且不暴露密码', 
 })
 
 it('查询账号不可改分配；改分配后仍待结算且不覆盖历史流水号', async () => {
-  const viewer = (await auth.login({ loginAccount: 'hq-revenue-viewer', password: 'Demo@123456' })).token
+  const viewer = (await auth.login({ loginAccount: 'hq-revenue-viewer', password: 'mock-demo-password' })).token
   const draft: IncomeMutation = {
     action: 'reassign-allocation',
     entryId: 'inc-wh-003',
@@ -72,7 +72,7 @@ it('查询账号不可改分配；改分配后仍待结算且不覆盖历史流�
     idempotencyKey: crypto.randomUUID(),
   }
   await expect(service.mutate(viewer, draft)).rejects.toMatchObject({ code: 'FORBIDDEN' })
-  token = (await auth.login({ loginAccount: 'hq-admin', password: 'Demo@123456' })).token
+  token = (await auth.login({ loginAccount: 'hq-admin', password: 'mock-demo-password' })).token
   await expect(service.mutate(token, { ...draft, reason: '' })).rejects.toMatchObject({ code: 'INVALID_INPUT' })
   const key = crypto.randomUUID()
   const ok = await service.mutate(token, { ...draft, idempotencyKey: key })

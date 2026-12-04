@@ -68,7 +68,7 @@
 当前已开发 HQ-01「总部登录与权限基础」、HQ-02「用户账号与所属门店管理」、HQ-03「孩子会员档案与人工权益处理」、HQ-04「会员等级、学习等级与课程 CMS」、HQ-05「课程/会员激活码管理」、HQ-06「软件卡发码管理」、HQ-07「专栏商品、章节与学习记录」、HQ-08「公告发布与已读统计」、HQ-09「商品一级分类、类型与SKU」、HQ-10「交付配置与订单交付调整」、HQ-11「订单查询与履约」、HQ-12「优惠券」、HQ-13「支付渠道、查单、对账与异常补单」、HQ-14「合伙人等级、年度权益与晋升任务」、HQ-15「VIP名额批次、流水与总部充值」、HQ-16「邀请关系与团队追溯」、HQ-17「合店申请与退款监管」、HQ-18「员工与门店角色」、HQ-19「门店主档与健脑官」、HQ-20「训练反馈与课时核销」、HQ-21「转店双边审核监管」、HQ-22「收益、提点分配、结算重算与冲正」、HQ-23「提现审核、打款与凭证」。已完成至 HQ-23（含收益结算、提现审核等）；代理等少数原页面若仍为旧 Demo，按后续模块逐步改造。
 
 - 启动：`npm install`、`npm run dev`，访问 `http://127.0.0.1:5174/#/login`。
-- 演示账号：`hq-admin`（全部模块）、`hq-content`（课程编辑/素材，无课程发布权）、`hq-course-viewer`（课程只读）、`hq-codes-viewer`（激活码只读，无导出权）、`hq-software-viewer`（软件卡只读，无导出权）、`hq-users-viewer`（仅用户查询）、`hq-members-viewer`（仅学员查询）、`hq-empty`（总部有效但无模块权限）、`hq-frozen`（冻结）、`partner`（无总部授权）。只读账号不能写入；统一演示密码 `Demo@123456`。
+- 演示账号：`hq-admin`（全部模块）、`hq-content`（课程编辑/素材，无课程发布权）、`hq-course-viewer`（课程只读）、`hq-codes-viewer`（激活码只读，无导出权）、`hq-software-viewer`（软件卡只读，无导出权）、`hq-users-viewer`（仅用户查询）、`hq-members-viewer`（仅学员查询）、`hq-empty`（总部有效但无模块权限）、`hq-frozen`（冻结）、`partner`（无总部授权）。只读账号不能写入；演示环境输入任意非空密码即可登录。
 - 新登录页面、用户/学员管理及认证交互使用 Ant Design；原业务页面保留原生 CSS，随模块开发逐步改造。
 - `src/types/auth.ts` 定义总部独立契约草案；`src/services/auth.ts` 为服务入口，`src/services/mock/auth.ts` 提供 Mock。
 - 权限集中在 `src/auth/access.ts`，菜单与路由共用；侧边栏为一级分组 + 二级菜单（`adminNavGroups`），路由仍扁平注册；无权限子项的整组不显示，「系统与支撑」默认折叠。；`src/auth/AuthProvider.tsx` 管理会话恢复、退出与过期。会话仅在当前标签页保存，最长 2 小时，不保存输入密码。
@@ -303,7 +303,7 @@ npm run preview  # 预览构建产物
 - 账号记录抽屉查询已付款购买次数、待付款订单数、永久专栏授权、订单快照、章节进度与续播位置；按账号筛选。专栏属于账号，按 accountId + columnId + chapterId 隔离，移除章节也保留历史进度。
 - HQ-05 专栏码目标同步已发布专栏目录。独立消费 Mock 要求分发账号匹配、订单已付款、预览确认和发布版本一致；消费原子标记已用并授予账号权益，不修改孩子会员权益。不提供总部代购买、代激活或进度修改按钮。
 - 重复购买允许，购买不会自动授权，不重置授权与进度。已授权账号暂不消耗新码；重复激活、转赠规则待确认，不新增送人或延长永久授权逻辑。
-- 新增权限 columns:access/edit/publish/records，上传使用专栏编辑权限，复用富文本组件而不依赖课程编辑权。演示账号 hq-column-editor（编辑/记录，无发布权）、hq-column-viewer（查询/记录），密码均为 Demo@123456。
+- 新增权限 columns:access/edit/publish/records，上传使用专栏编辑权限，复用富文本组件而不依赖课程编辑权。演示账号 hq-column-editor（编辑/记录，无发布权）、hq-column-viewer（查询/记录），密码均为任意非空。
 - 类型：src/types/columns.ts；服务：src/services/columns.ts；页面：src/pages/Columns.tsx；Mock：src/services/mock/columns.ts。商品关联为 COLUMN_ACCESS 演示目标，待 HQ-09 商品和后续订单模块接入。订单金额单位为分；预置演示视频仅占位，不请求不存在的媒体。
 - 内存 Mock 整页刷新重置；无真实支付、上传、数据库或小程序共享 API。消费端 Mock 函数仅用于验证契约，不是公开总部 API。
 - 验证：新增23项测试，全项目147项通过，TypeScript与生产构建通过；浏览器验证草稿保存、版本发布、账号购买/授权和发布后45秒续播保留。
@@ -317,7 +317,7 @@ npm run preview  # 预览构建产物
 - 当前账号Mock没有accountType；家长暂按实际孩子档案归属识别，经营身份来自HQ-02 businessContexts。健脑官选项保留但当前无可用Mock身份资料，目标人数为0，待真实账号API接入，不把总部人员或代理猜作健脑官。
 - 已读记录为 accountId + announcementId + firstReadAt，重复打开不覆盖首次时间；重新发布和下线保留记录，不强制重读。正文查询与已读上报独立：失败可重试，不丢弃已加载正文；总部预览不计阅读。消费Mock是契约验收函数，正式接口必须从认证会话取身份，不能信任客户端传入accountId。
 - 定时判断由服务查询时间校验，管理列表每30秒刷新；没有真实推送或持久任务。到时可读取不代表送达设备。下线定时公告可取消其后续可见性；已过期定时需清空后才能立即重新发布。
-- 权限 announcements:access/edit/publish/stats，服务层再次拦截，上传独立使用公告编辑权限。演示账号 hq-announcement-editor 可编辑不可发布/查看统计；hq-announcement-viewer 可查询统计不可写入；密码 Demo@123456。
+- 权限 announcements:access/edit/publish/stats，服务层再次拦截，上传独立使用公告编辑权限。演示账号 hq-announcement-editor 可编辑不可发布/查看统计；hq-announcement-viewer 可查询统计不可写入；密码为任意非空。
 - 类型 src/types/announcements.ts；服务 src/services/announcements.ts；Mock src/services/mock/announcements.ts；页面 src/pages/Announcements.tsx。未修改小程序源码。全为内存Mock，整页刷新重置；尚未接真实公告API、数据库和上传。
 - 新增23项自动化测试，全项目170项通过；TypeScript与生产构建通过。浏览器验证编辑发布、身份定向、阅读明细筛选；家长目标10人，已读1人、未读9人，筛选明细不改变总人数。
 - 下一个模块：HQ-09 商品一级分类、商品类型与SKU。
@@ -332,7 +332,7 @@ npm run preview  # 预览构建产物
 - 商品列表展示原价/标准价/活动价及SKU配置，预览可比较草稿与发布快照。没有商品唯一实付价或所用优惠券字段；真实成交金额来自报价API，优惠券和实付属于订单模块。档位ID为总部Mock草案，不等于已接通真实会员/代理定价规则；生产端需由API鉴权匹配，不能只凭label确定资格。
 - HQ-07 专栏商品选项改为读取统一商品目录，保留product-column及demo-product-column-2既有ID，新增COLUMN_ACCESS商品可用于专栏绑定；不改写已有专栏授权、学习进度及演示订单。关联选项可包含尚未上架商品以支持先编辑，正式销售仍须商品上架、分类启用及专栏发布共同校验。
 - 种子商品名称、类型编码、金额示例参考小程序commerce.js，规格使用简化演示组合；不冒充完整小程序库存。所有库存为配置Mock，无并发扣减、预占或真实支付；上传为本页blob预览，无小程序共享API或数据库。
-- 权限 products:access/edit/publish/categories/types，分别控制查询、草稿上传、上下架、分类和类型标题。演示hq-product-editor能编辑不能上架/改分类类型，hq-product-viewer只读，密码Demo@123456。写入有原因、版本锁、幂等请求与操作审计。
+- 权限 products:access/edit/publish/categories/types，分别控制查询、草稿上传、上下架、分类和类型标题。演示hq-product-editor能编辑不能上架/改分类类型，hq-product-viewer只读，密码为任意非空。写入有原因、版本锁、幂等请求与操作审计。
 - 类型src/types/products.ts；服务src/services/products.ts；Mock src/services/mock/products.ts；页面src/pages/Products.tsx；编辑器src/components/ProductEditor.tsx；组合生成src/utils/productSkus.ts。
 - 新增28项测试，全项目198项通过，TypeScript和生产构建通过。浏览器验证修改月卡规格名称、SKU售价299.99元、组合生成保留sku-software-1及库存20、保存草稿后上架到R2并查询发布快照。
 - 下一个模块：HQ-10 交付配置与订单交付调整。
@@ -347,7 +347,7 @@ npm run preview  # 预览构建产物
 - 服务返回allowedActions，页面再结合delivery:adjust/shipping权限展示，写入重新校验状态、版本、幂等请求号与原因。审计包含处理人、时间、请求号、前后交付/物流快照。只读账号不能通过服务写入。
 - 消费端Mock测试函数验证options→交付报价→演示订单的交付方一致；策略/商品版本、绑定门店变化及报价过期要求重试，同一报价仅创建一个演示订单。此函数只验证交付契约，不计算金额、不预占库存、不支付；实物下单还需地址，不在此契约演示中创建。后台不提供代下单按钮。
 - HQ-10交付订单为7个独立演示快照，与HQ-06发卡/HQ-07购买记录尚未统一，不伪造跨模块真实同步。HQ-11将继续建设完整订单查询与履约适配。没有通用退款、非实物自动交付或自动激活功能。
-- 演示账号hq-delivery-operator（调整/物流，无策略权限）、hq-delivery-viewer（只读），统一密码Demo@123456。类型src/types/delivery.ts；服务src/services/delivery.ts；Mock src/services/mock/delivery.ts；页面src/pages/Delivery.tsx。
+- 演示账号hq-delivery-operator（调整/物流，无策略权限）、hq-delivery-viewer（只读），密码为任意非空。类型src/types/delivery.ts；服务src/services/delivery.ts；Mock src/services/mock/delivery.ts；页面src/pages/Delivery.tsx。
 - 新增28项自动化测试，全项目226项通过，TypeScript和生产构建通过。浏览器验证总部锁定策略、历史订单保留原门店、单独调整到总部后仍待交付、实物发货与详细审计。全部为内存Mock，整页刷新重置，未接真实小程序或快递API。
 - 下一个模块：HQ-11 订单查询与履约。
 
@@ -361,7 +361,7 @@ npm run preview  # 预览构建产物
 - allowedActions由Mock服务计算，前端再结合orders:shipping/fulfill授权；服务写入再次检查状态。实物发货和物流修改复用HQ-10状态保护；非实物仅已付款/待交付/有完整交易快照可确认，交付凭据说明和原因必填，记录处理人、请求号和时间。确认交付不自动发码、不激活会员/专栏，不能替代HQ-05/HQ-06交付凭据或真实履约API。
 - HQ-10仅交付契约生成的待付款订单transaction=null，订单页明确标注缺少金额快照，不凭当前商品价格补造实付。实物发货不冒充签收，修改物流不更改首次发货时间；取消、已完成、未付款或类型不匹配的操作被拒绝。幂等重试不重复交付，版本冲突需刷新。
 - 类型src/types/orders.ts；服务src/services/orders.ts；Mock查询src/services/mock/orders.ts；种子交易快照src/services/mock/orderSnapshots.ts；共享履约src/services/mock/delivery.ts；页面src/pages/Orders.tsx。订单页使用React.lazy按需加载。
-- 演示账号hq-order-operator（查询/发货/确认交付）、hq-order-viewer（只读），密码Demo@123456。独立权限orders:access/shipping/fulfill，不要求操作者具有交付策略配置权。
+- 演示账号hq-order-operator（查询/发货/确认交付）、hq-order-viewer（只读），密码为任意非空。独立权限orders:access/shipping/fulfill，不要求操作者具有交付策略配置权。
 - 新增26项测试，全项目252项通过，TypeScript及生产构建通过。浏览器验收手机号搜索、金额和券快照、非实物凭据确认、交付状态和审计更新。所有数据仍为内存Mock，整页刷新重置；真实小程序API、支付与优惠券接口未接入。
 - 下一个模块：HQ-12 优惠券。
 
@@ -374,7 +374,7 @@ npm run preview  # 预览构建产物
 - 生命周期Mock独立验证：报价选零或一张券，检查账号归属、生效时间、期限、商品范围、门槛和SKU数量；报价不占用，下单占用，模拟支付成功核销，未付款取消/订单超时释放。第二订单不能复用占用券；释放后如果券已到期则显示expired。不同动作不能复用同一请求号。
 - 当前Mock参数：每批最多50账号，总量最多1000000，每账号最多20张，金额上限100000000分，报价5分钟、订单占用15分钟；门槛暂按SKU商品金额（其他优惠前）校验，优惠不超过商品金额。占用在订单有效期内保留已核验优惠，不在模拟付款时因券自然到期重新拒绝。正式折扣叠加、门槛口径、数量和时间参数均待后端业务规则确认。
 - 生命周期订单使用DEMO-COUPON-ORDER独立标识，仅测试优惠券状态机，不构成真实支付、交付或库存预占，也不改写HQ-11历史优惠券快照。总部页面无代付/手工核销入口；正式API须从认证会话识别账号，并在订单与券间使用事务完成预占、支付核销和取消释放。
-- 权限coupons:access/templates/issue。hq-coupon-issuer可查询和发券但不可改模板，hq-coupon-viewer只读，密码Demo@123456。发券操作留存原因、处理人、请求号与券ID批次明细。无新增通用退款、转赠或强制作废流程。
+- 权限coupons:access/templates/issue。hq-coupon-issuer可查询和发券但不可改模板，hq-coupon-viewer只读，密码为任意非空。发券操作留存原因、处理人、请求号与券ID批次明细。无新增通用退款、转赠或强制作废流程。
 - 类型src/types/coupons.ts；服务src/services/coupons.ts；Mock src/services/mock/coupons.ts；页面src/pages/Coupons.tsx，按需加载。初始3张待使用演示券，整页刷新恢复数据。
 - 新增33项测试，全项目285项通过；TypeScript与生产构建通过。浏览器验收模板5元改8元、向3账号批量发券、同账号新券8元与旧券5元快照并存及持券查询。
 - 下一个模块：HQ-13 支付渠道、查单、对账与异常补单。
@@ -389,7 +389,7 @@ npm run preview  # 预览构建产物
 - 对账按所选渠道/账单日比较完整本地集合，显示CHANNEL_ONLY/LOCAL_ONLY/AMOUNT_MISMATCH/STATUS_MISMATCH/TRADE_NO_MISMATCH。差异只供核对，不自动触发补单。上传文件本地读取后交给Mock服务，没有真实服务器传输、渠道账单拉取或资金处理。
 - 下载原文件及差异须payments:export并填写原因，写审计与幂等请求。模板演示文件本身只用于本地测试。校验规则与日期口径为总部契约草案，生产对账文件格式、时区、结算日及差异处理需渠道适配确认。
 - 固定异常样例：delivery-demo-order-4渠道已付/本地待付，可生成Mock补偿回执；order-8渠道金额不一致，不能补偿；order-9渠道暂不可用。未设置可由浏览器修改的核验成功开关。
-- 权限payments:access/channels/query/reconcile/export/compensate各自独立。hq-payment-operator可查单/对账/导出，不可改开关或补单；hq-payment-viewer只读，密码Demo@123456。所有任务和配置写入记录处理人、原因、请求号及结果；平台开关使用版本锁。
+- 权限payments:access/channels/query/reconcile/export/compensate各自独立。hq-payment-operator可查单/对账/导出，不可改开关或补单；hq-payment-viewer只读，密码为任意非空。所有任务和配置写入记录处理人、原因、请求号及结果；平台开关使用版本锁。
 - 类型src/types/payments.ts；服务src/services/payments.ts；Mock src/services/mock/payments.ts；CSV解析src/utils/paymentCsv.ts；页面src/pages/Payments.tsx，按需加载。所有任务、原文件和回执均在内存中，刷新整页重置。
 - 新增28项自动化测试，全项目313项通过；TypeScript与生产构建通过。浏览器验收异步查单保持本地待付、上传5条演示账单识别1项状态差异、差异下载与Mock补偿任务回执。
 - 下一个模块：HQ-14 合伙人等级、年度权益与晋升任务。
@@ -402,7 +402,7 @@ npm run preview  # 预览构建产物
 - 当前 Mock 仅允许年度生效、未冻结且无处理中任务的身份升级到服务返回的更高等级，实际可操作范围由真实 API 决定。旧任务归档并保留原进度，新任务演示有效期为当前时间起365天，生产任务周期由 API 返回。
 - 晋升进度、canClaim、目标、有效期与状态均按服务结果展示，不从团队列表或当前分页推算。达到18/18但资格审核未通过的样例仍不可申请。联创无下一任务。后台仅查询用户任务回执，不提供代用户领取任务入口。
 - 用户端任务晋升 Mock 单独模拟主动申请、处理中回执、再次校验、成功/失败和相同请求重试；仅查询可申请任务不会自动晋升。正式接入需后端原子校验资格、版本、归属、幂等键，并提供回执查询；前端 Mock 不构成真实权限或结算保证。
-- 权限：partners:access 查询；partners:upgrade 人工升级；partners:benefits 说明维护及上传。演示账号 hq-partner-operator 可人工升级但不能改说明，hq-partner-viewer 只读；统一密码 Demo@123456。
+- 权限：partners:access 查询；partners:upgrade 人工升级；partners:benefits 说明维护及上传。演示账号 hq-partner-operator 可人工升级但不能改说明，hq-partner-viewer 只读；密码为任意非空。
 - 类型：src/types/partners.ts；服务：src/services/partners.ts；内存 Mock：src/services/mock/partners.ts。整页刷新恢复数据，尚未同步小程序或真实 API；HQ-02 旧身份摘要不作为本模块当前等级来源。
 - 样例：account-9 年度到期，account-12 年度未开通，account-15 冻结，account-6 任务可申请，account-21 数值达标但资格未通过，account-27 任务过期。
 - 验证：新增29项服务测试，累计342项通过；浏览器验证人工升级、版本变化、旧任务归档、年度期限不变及带原因的回执展示。
@@ -418,7 +418,7 @@ npm run preview  # 预览构建产物
 - 购买与活动升级订单只读展示服务端报价及支付状态。标准购买创建未付订单不入账，支付成功回执才入账；活动服务费每个200000分（2000元），未付只占用，成功转消耗，未付取消释放，不算退款。Mock状态测试覆盖回执重放、终态保护、占用不透支和守恒；真实支付签名、金额、订单归属校验及等级升级与扣额的原子事务必须由后端负责。
 - account-3包含标准购买待支付、活动待支付占用/支付消耗/未付取消释放，以及标准划入的固定历史样例；这些历史样例不代表真实等级升级。标准购买演示单价1000元不是生产定价。所属余额中remaining不含reserved，total = remaining + reserved + used + transferred；跨账号累计入账包含划入，不是系统发行总量。
 - 类型：src/types/quotas.ts；服务：src/services/quotas.ts；Mock：src/services/mock/quotas.ts；页面：src/pages/Quotas.tsx。总部服务仅暴露list/detail/recharge，小程序支付、占用和划转模拟方法不会暴露为总部操作。
-- 演示账号hq-quota-operator可查询充值，hq-quota-viewer只读；统一密码Demo@123456。整页刷新恢复内存数据，尚未接通真实API，也未接通HQ-11/13真实订单支付或小程序缓存。正式联调需统一名额订单ID、支付回执、账户资格及限额版本。
+- 演示账号hq-quota-operator可查询充值，hq-quota-viewer只读；密码为任意非空。整页刷新恢复内存数据，尚未接通真实API，也未接通HQ-11/13真实订单支付或小程序缓存。正式联调需统一名额订单ID、支付回执、账户资格及限额版本。
 - 验证：新增26项服务测试，全项目368项通过；TypeScript和生产构建通过。浏览器验证必填提示、账号搜索、获权联创充值5个活动名额后8→13、限额50→45、V1→V2和操作记录，以及未付/成功/取消订单展示、只读账号无充值按钮。
 - 下一模块：HQ-16邀请关系与团队追溯。
 
@@ -430,7 +430,7 @@ npm run preview  # 预览构建产物
 - 成功时由服务记录即时生效时间、操作人、前后介绍人、前后版本、操作号与请求号。相同请求重试只执行一次，参数改变拒绝；任意结构并发变化要求刷新后重新核对。结果未知时保留原请求号重试，不能直接新建请求冒充失败。生产需后端原子防环、幂等和关系版本协议。
 - 初始关系沿用HQ-14九个合伙人链条，补充其余账号的演示绑定；首次注册来源、邀请码和时间为Mock样例，不是从真实注册日志导入。本人邀请码及注册首次绑定不可编辑，原先未填邀请码的账号由总部绑定后仍保留“注册未填”的原始记录。小程序注册邀请捕获和首次绑定流程未改动。
 - HQ-14当前介绍人和HQ-15新活动占用直属资格读取同一份账号关系；介绍人可能没有合伙经营身份，所以partners类型中superior.contextId允许null。关系迁移保留下级直属边，更新整棵团队追溯；不改历史名额流水、订单、任务进度、等级、年度权益或历史收益，也不补算旧关系收入。新业务实际归属及结算由真实API决定。
-- 权限：invitations:access查询，invitations:manage总部变更及候选查询。hq-invitation-operator可处理，hq-invitation-viewer只读，统一密码Demo@123456。总部服务没有个人名额升级或用户自助换绑接口，模块未复制个人业务表单。
+- 权限：invitations:access查询，invitations:manage总部变更及候选查询。hq-invitation-operator可处理，hq-invitation-viewer只读，密码为任意非空。总部服务没有个人名额升级或用户自助换绑接口，模块未复制个人业务表单。
 - 类型：src/types/invitations.ts；服务：src/services/invitations.ts；Mock共享关系：src/services/mock/invitations.ts；页面：src/pages/Invitations.tsx。全部数据仅保存在内存，整页刷新恢复，尚未同步小程序、真实API或真实历史收益。生产大规模关系追溯需后端分页和历史快照支持。
 - 验证：新增22项关系服务测试，全项目390项通过。覆盖多层防环、并发结构变化、幂等、权限、首次记录保留、团队迁移及跨模块直属资格变化。浏览器验证账号搜索、直属团队、换绑和解绑、原因及前后关系留痕、首次注册绑定保留。TypeScript与生产构建通过。
 - 当前目录无Git仓库，无法执行基于分支差异的技能审查或提交；已按需求检查代码及跨模块影响。
@@ -442,7 +442,7 @@ npm run preview  # 预览构建产物
 - 方案仅维护标题、权益富文本和协议富文本；6/12个月、698元/月参考边界及协议版本只读。实际城市报价、税费、签署方式、协议效力、合同及权益开通均须以服务端确认结果为准，页面不伪造支付、签约或开通成功。
 - 申请可按申请/订单/账号/门店关键词及申请、付款、退款状态筛选；汇总数据在完整筛选集上计算。总部仅监管，不能替代门店日常审批，也没有代付、人工通过、人工开合同或人工开权益入口。
 - 仅当服务端返回失败退款及 `retry-refund` 允许操作时，总部可填写原因后二次确认重试。重试仅将退款置为处理中，保留拒审、付款、合同和权益状态；结果仍等待支付服务回执。写操作携带版本与幂等请求号，记录操作人、原因、前后状态和时间。
-- 权限：`costore:access` 查询，`costore:manage` 维护方案及处理服务端允许的退款重试。演示账号 `hq-costore-operator`、`hq-costore-viewer`，统一密码 `Demo@123456`。内存Mock整页刷新重置。
+- 权限：`costore:access` 查询，`costore:manage` 维护方案及处理服务端允许的退款重试。演示账号 `hq-costore-operator`、`hq-costore-viewer`，密码为任意非空。内存Mock整页刷新重置。
 - 类型：`src/types/costore.ts`；服务：`src/services/costore.ts`；Mock：`src/services/mock/costore.ts`；页面：`src/pages/Costore.tsx`，使用按需加载。小程序端和真实订单、支付、合同、权益API均尚未接通。
 - 验证：新增13项服务测试，全项目403项通过；TypeScript与生产构建通过。覆盖状态独立性、受控退款重试、版本/幂等、富文本方案、权限与快照隔离。
 - 下一模块：已完成 HQ-18（见下节）。
@@ -455,7 +455,7 @@ npm run preview  # 预览构建产物
 - 能力字典仅含经营操作：`store:profile:*`、`members:*`、`feedback:*`、`orders:verify`、`approvals:decide`、`coaches:manage`。**禁止**配置收益/提点/结算类权限。
 - 任职监管：列表筛选、详情、新建、编辑、冻结/解冻、离职/复职、标记凭证重置。密码永不回显，仅 `credentialSet`；离职/冻结保留记录。跨店须角色字典与任职同时开放。
 - 字段对齐映射/小程序：门店任职、健脑官登录账号、关联家长账号可选（健脑官不得从家长身份推导）、邀请状态、生效能力来自角色字典。
-- 演示账号：`hq-staff-viewer`（只读）、`hq-staff-role-editor`（角色维护）、`hq-staff-manager`（任职管理）；密码 `Demo@123456`。
+- 演示账号：`hq-staff-viewer`（只读）、`hq-staff-role-editor`（角色维护）、`hq-staff-manager`（任职管理）；密码为任意非空。
 - 写操作均须权限、原因、二次确认、版本号、幂等请求号与审计；组件只调 `staffService`。
 - 验证：新增 12 项服务测试，全项目 **18 文件 / 415 项通过**；TypeScript 与生产构建通过。
 - 未做：真实改密/发码、收益权限配置、门店主档、训练反馈内容、区域代理、真实 API。
@@ -468,7 +468,7 @@ npm run preview  # 预览构建产物
 - 种子门店与 users/HQ-18 对齐：`shop-1` 梧桐街、`shop-2` 桐柏路、`shop-3` 合肥、`shop-closed` 停业。
 - 健脑官监管：冻结/解冻、标记 `credentialSet` 重置；底层调用 HQ-18 staff Mock，共状态；不回显密码；不在本页创建健脑官。
 - 本店任职只读摘要，完整角色/任职见 HQ-18 `/staff-roles`。
-- 演示账号：`hq-stores-viewer`、`hq-stores-manager`；密码 `Demo@123456`。
+- 演示账号：`hq-stores-viewer`、`hq-stores-manager`；密码为任意非空。
 - 验证：新增 9 项服务测试，全项目 **19 文件 / 424 项通过**；TypeScript 与生产构建通过。
 - 未做：真实上传、改密发码、转店、代理独占、收益权限、真实 API（训练反馈见 HQ-20）。
 - 下一模块：已完成 HQ-20（见下节）。
@@ -480,7 +480,7 @@ npm run preview  # 预览构建产物
 - 字段：`trainingTotal/Used/Remaining`、`specialTotal/Used/Remaining`（整数课时，非金额）；反馈 `kind=training|self-study|camp`、`origin=coach|hq-proxy`、`status=PUBLISHED|WITHDRAWN`；核销流水含前后余量。
 - 与 HQ-03：学员主档/权益仍在 `/members`；本模块只读对齐学员种子，不改权益公式。与 HQ-19：门店监管仍在 `/stores`；不在此替代健脑官日常。
 - 写操作：权限、原因、二次确认、版本（撤回/核销）、幂等请求号、审计；组件只调 `trainingService`。
-- 演示账号：`hq-training-viewer`、`hq-training-feedback`、`hq-training-consumer`；密码 `Demo@123456`。
+- 演示账号：`hq-training-viewer`、`hq-training-feedback`、`hq-training-consumer`；密码为任意非空。
 - 验证：新增 7 项训练服务测试 + 1 项门店停业健脑官门控；全项目 **20 文件 / 432 项通过**；TypeScript 与生产构建通过。
 - 未做：真实附件上传、家长端推送、转店（HQ-21）、真实 API、前端私自改库存总量公式（总量种子只读，核销只增 used）。
 - 下一模块：HQ-21 已完成，见下节。
@@ -493,7 +493,7 @@ npm run preview  # 预览构建产物
 - 总部仲裁：`force-reject`、标记/清除异常、监管备注、登记服务端迁移回执（仅双方已同意且待迁移时可登记）。
 - 与 HQ-03/19/20：学员主档、门店主档、课时反馈仍在各自模块；本页种子对齐 `shop-*` / `member-*`，不重复造冲突主档。
 - 写操作：`transfers:arbitrate` + 原因 + 二次确认 + 版本 + 幂等 + 审计；组件只调 `transferService`。
-- 演示账号：`hq-transfers-viewer`、`hq-transfers-arbiter`；密码 `Demo@123456`。
+- 演示账号：`hq-transfers-viewer`、`hq-transfers-arbiter`；密码为任意非空。
 - 验证：新增 6 项转店服务测试；全项目 **21 文件 / 438 项通过**；`npm run build`（tsc && vite build）通过。
 - 未做：真实归属迁移、门店侧代审同意、待定口径落地、真实 API、前端私自改学员 `storeId`。
 - 下一模块：HQ-22 已完成，见下节。
@@ -523,7 +523,7 @@ npm run preview  # 预览构建产物
 - 说明：对照映射 HQ-24 与小程序 `partner/materials`、`material-edit`。**替换**旧课程素材 Demo。总部维护图片/图文/视频模板；图片原图框选**唯一**二维码填充区（归一化 0–1）；用户只上传码、**服务端合成**；前端禁止伪造合成终图。视频交付为 `INTERACTIVE_H5`，不烧录二维码；专用 web-view 路由 `h5RouteReady=false`（联调缺口）。
 - 字段：`qrRegion`、`videoDeliveryMode`、`partnerOperations`、`composedAssetForbidden`；状态 `DRAFT|PUBLISHED|OFFLINE`。
 - 写操作：`materials:edit` + 原因 + 二次确认 + 版本 + 幂等 + 审计；图片无区域不可发布；视频不可设烧录区。
-- 演示账号：`hq-materials-viewer`、`hq-materials-editor`（及 `hq-content` 含编辑权）；密码 `Demo@123456`。
+- 演示账号：`hq-materials-viewer`、`hq-materials-editor`（及 `hq-content` 含编辑权）；密码为任意非空。
 - 未做：真实合图任务、专用 H5/web-view 页、真实上传 CDN、真实 API、合伙人侧 render 轮询（仍在小程序）。
 - 验证：新增 6 项 `promo-materials.test.ts`；全项目 **24 文件 / 456 项通过**；`npm run build`（tsc && vite build）通过。
 - 下一模块：HQ-25 已完成，见下节。
@@ -533,7 +533,7 @@ npm run preview  # 预览构建产物
 - 路由：`/#/support`；菜单「协议与客服预留」；权限 `support:access` / `support:manage`。
 - 说明：对照映射 HQ-25 与小程序 `settings/agreement`、`support/feedback`、我的「联系客服」。总部维护用户协议/隐私政策版本（DRAFT|PUBLISHED|OFFLINE）；配置客服电话、说明文案、`feedback.maxImages`；查阅意见反馈并标记处理。**完整在线客服/坐席工单为缺口**（`fullCustomerServicePending=true`）。
 - 写操作：`support:manage` + 原因 + 二次确认 + 版本 + 幂等 + 审计；同类型协议发布时旧已发布版自动下线。
-- 演示账号：`hq-support-viewer`、`hq-support-manager`；密码 `Demo@123456`。
+- 演示账号：`hq-support-viewer`、`hq-support-manager`；密码为任意非空。
 - 未做：完整客服台、真实工单流转、真实协议富文本编辑器（HQ 侧用纯文本转段落节点）、真实 API、小程序联调接通。
 - 类型：`src/types/support.ts`；服务：`src/services/support.ts`；Mock：`src/services/mock/support.ts`；页面：`src/pages/Support.tsx`（lazy）。
 - 验证：新增 6 项 `support.test.ts`；全项目 **25 文件 / 462 项通过**；`npm run build`（tsc && vite build）通过。
@@ -545,7 +545,7 @@ npm run preview  # 预览构建产物
 - 说明：对照映射 HQ-26 与小程序上传三步契约（`upload-intents` → 字节上传 → `completions`；仅 READY 可绑定）、`/jobs/{id}` 异步任务。总部提供上传资源查阅、任务查阅与**统一审计聚合台**。本模块**不是**客服/审批工单系统。
 - 写操作（`trace:manage`）：隔离 READY 资源、恢复 QUARANTINED、重试 FAILED 任务；原因 + 二次确认 + 版本 + 幂等；写后写入聚合审计。
 - 统一审计：`source=AGGREGATED_MOCK` 独立种子，**不改写** HQ-01～25 各模块 sessionStorage；生产应由后端统一审计流供数。
-- 演示账号：`hq-trace-viewer`、`hq-trace-manager`；密码 `Demo@123456`。
+- 演示账号：`hq-trace-viewer`、`hq-trace-manager`；密码为任意非空。
 - 未做：真实 CDN 签名/私有读、真实上传字节通道、真实任务执行器、跨模块审计实时汇聚、业务工单系统。
 - 类型：`src/types/trace.ts`；服务：`src/services/trace.ts`；Mock：`src/services/mock/trace.ts`；页面：`src/pages/Trace.tsx`（lazy）。
 - 验证：新增 6 项 `trace.test.ts`；全项目 **26 文件 / 468 项通过**；`npm run build`（tsc && vite build）通过。

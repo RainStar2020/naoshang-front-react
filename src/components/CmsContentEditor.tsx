@@ -5,7 +5,7 @@ import { cmsService } from '../services/cms'
 import type { CmsAsset, ContentNode, RichContent, RichTag } from '../types/cms'
 import { emptyContent, isMediaUrl, normalizeContent } from '../utils/richContent'
 
-export function CmsAssetInput({ value, onChange, token, kind = 'image', label, upload }: { value: string; onChange: (url: string) => void; token: string; kind?: 'image' | 'video'; label: string; upload?: (file: File) => Promise<CmsAsset> }) {
+export function CmsAssetInput({ value, onChange, token, kind = 'image', label, upload }: { value: string; onChange: (url: string, asset?: CmsAsset | null) => void; token: string; kind?: 'image' | 'video'; label: string; upload?: (file: File) => Promise<CmsAsset> }) {
   const [busy, setBusy] = useState(false)
   const [messageApi, contextHolder] = message.useMessage()
   return (
@@ -26,7 +26,7 @@ export function CmsAssetInput({ value, onChange, token, kind = 'image', label, u
             const uploadRequest = upload ? upload(file) : cmsService.upload(token, file)
             uploadRequest
               .then((asset) => {
-                onChange(asset.url)
+                onChange(asset.url, asset)
                 messageApi.success('上传成功')
               })
               .catch((err) => messageApi.error(err instanceof Error ? err.message : '上传失败'))

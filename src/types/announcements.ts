@@ -1,7 +1,7 @@
 import type { RichContent } from './cms'
 export const announcementRoles = ['parent', 'coach', 'partner', 'agency', 'costore'] as const
 export type AnnouncementRole = typeof announcementRoles[number]
-export interface AnnouncementDraft { id: string; title: string; summary: string; content: RichContent; coverUrl: string; pinned: boolean; audience: AnnouncementRole[]; publishAt: string | null }
+export interface AnnouncementDraft { id: string; title: string; summary: string; content: RichContent; coverUrl: string; coverAssetId: string | null; pinned: boolean; audience: AnnouncementRole[]; publishAt: string | null }
 export interface AnnouncementPublication { revision: number; publishedAt: string; value: AnnouncementDraft }
 export interface ManagedAnnouncement { draft: AnnouncementDraft; version: number; status: 'draft' | 'scheduled' | 'published' | 'offline'; publication: AnnouncementPublication | null }
 export interface AnnouncementRead { accountId: string; announcementId: string; firstReadAt: string }

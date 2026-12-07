@@ -24,6 +24,15 @@ function mentionsMissingAssetsApi(message: string): boolean {
   return /upload-intents|assets\/.*completions|接口不存在|POST\s+\/api\/hq\/assets|\/assets/.test(message)
 }
 
+/** 后端不识别当前 purpose（例如现网尚无 announcement）。403/404 不算。 */
+export function isUnsupportedAssetPurposeError(error: unknown): boolean {
+  if (!error) return false
+  const { message, code, status } = readErrorMeta(error)
+  if (status === 401 || status === 403 || status === 404) return false
+  if (code === 40100 || code === 40300 || code === 40400 || code === 'FORBIDDEN' || code === 'UNAUTHORIZED' || code === 'NOT_FOUND') return false
+  return /purpose\s*不支持/.test(message) || /不支持的\s*purpose/i.test(message) || /unsupported\s+purpose/i.test(message)
+}
+
 export function isAssetsUploadUnavailableError(error: unknown): boolean {
   if (!error) return false
   const { message, code, status } = readErrorMeta(error)

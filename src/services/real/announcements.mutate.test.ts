@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 import { AxiosHeaders } from 'axios'
 import { apiClient } from '../../api/client'
 import type { AnnouncementDraft, AnnouncementMutation } from '../../types/announcements'
-import { realAnnouncementMutate } from './announcements'
+import { mapManagedAnnouncement, realAnnouncementMutate } from './announcements'
 
 const adapter = apiClient.defaults.adapter
 afterEach(() => { apiClient.defaults.adapter = adapter })
@@ -13,6 +13,7 @@ const draft = (overrides: Partial<AnnouncementDraft> = {}): AnnouncementDraft =>
   summary: '摘要',
   content: { version: 1, format: 'nodes', nodes: [] },
   coverUrl: 'https://example.com/cover.png',
+  coverAssetId: 'ast_cover_1',
   pinned: true,
   audience: ['parent', 'coach', 'agency', 'partner', 'costore'],
   publishAt: '2026-12-05T08:05:00.000Z',
@@ -64,6 +65,7 @@ describe('real announcement mutate contract', () => {
       summary: '摘要',
       audience: ['parent', 'coach', 'agency', 'partner', 'costore'],
       coverUrl: 'https://example.com/cover.png',
+      coverAssetId: 'ast_cover_1',
       pinned: true,
       publishAt: '2026-12-05T08:05:00.000Z',
       reason: '后台内容维护：save',
@@ -103,5 +105,41 @@ describe('real announcement mutate contract', () => {
     expect(offlinePosts[0].url).toBe('/announcements/hqan_2/mutate')
     expect(offlinePosts[0].body.action).toBe('offline')
     expect(offlinePosts[0].body.action).not.toBe('unpublish')
+  })
+
+  it('clears coverAssetId when coverUrl is empty and still sends pinned / publishAt', async () => {
+    const posts = stubHq()
+    await realAnnouncementMutate(saveInput(draft({ coverUrl: '', coverAssetId: 'ast_stale', publishAt: '2026-12-05T08:05:00.000Z' })))
+    expect(posts[0].body).toMatchObject({
+      coverUrl: '',
+      coverAssetId: null,
+      pinned: true,
+      publishAt: '2026-12-05T08:05:00.000Z',
+    })
+  })
+})
+
+describe('announcement list/detail field mapping', () => {
+  it('reads coverUrl, coverAssetId, pinned and publishAt from flat announcement DTOs', () => {
+    const row = mapManagedAnnouncement({
+      announcementId: 'hqan_9',
+      title: '回显',
+      summary: '摘要',
+      content: { version: 1, format: 'nodes', nodes: [] },
+      status: 'draft',
+      version: 4,
+      coverUrl: 'https://cdn.example/cover.png',
+      coverAssetId: 'ast_9',
+      pinned: true,
+      publishAt: '2026-12-05T08:05:00.000Z',
+    })
+    expect(row.draft).toMatchObject({
+      id: 'hqan_9',
+      coverUrl: 'https://cdn.example/cover.png',
+      coverAssetId: 'ast_9',
+      pinned: true,
+      publishAt: '2026-12-05T08:05:00.000Z',
+    })
+    expect(row.version).toBe(4)
   })
 })

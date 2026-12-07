@@ -3,7 +3,9 @@ import { ApiError } from '../../api/client'
 import {
   ASSETS_UPLOAD_UNAVAILABLE_MESSAGE,
   isAssetsUploadUnavailableError,
+  isUnsupportedAssetPurposeError,
 } from '../../utils/assetsUploadErrors'
+import type { AssetsUploadPurpose } from '../../types/hq/assets'
 import { mutationBody, record, str, unwrapData } from './bridge'
 
 export type AssetUploadResult = {
@@ -38,7 +40,7 @@ function inferKind(file: File): AssetUploadResult['kind'] {
 }
 
 /** HQ assets: single POST /assets (multipart fields file, purpose, optional fileName). */
-export async function realUploadAsset(file: File, purpose = 'generic'): Promise<AssetUploadResult> {
+export async function realUploadAsset(file: File, purpose: AssetsUploadPurpose | string = 'generic'): Promise<AssetUploadResult> {
   let uploaded
   try {
     uploaded = await api.postAssets({
@@ -56,6 +58,24 @@ export async function realUploadAsset(file: File, purpose = 'generic'): Promise<
     kind: inferKind(file),
     mockOnly: false,
   }
+}
+
+/** 按顺序尝试 purpose：仅在「purpose 不被识别」时回退到下一个，其它错误原样抛出。 */
+export async function realUploadAssetWithPurposeFallback(
+  file: File,
+  purposes: readonly string[],
+): Promise<AssetUploadResult> {
+  if (!purposes.length) throw new Error('上传 purpose 不能为空')
+  let lastError: unknown
+  for (let i = 0; i < purposes.length; i += 1) {
+    try {
+      return await realUploadAsset(file, purposes[i])
+    } catch (error) {
+      lastError = error
+      if (i >= purposes.length - 1 || !isUnsupportedAssetPurposeError(error)) throw error
+    }
+  }
+  throw lastError
 }
 
 const PROMO_MATERIAL_MAX_BYTES = 10 * 1024 * 1024

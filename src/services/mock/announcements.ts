@@ -5,7 +5,7 @@ import { mockMembers } from './members'
 import { hasContent, isMediaUrl, normalizeContent } from '../../utils/richContent'
 const copy = <T,>(value: T): T => structuredClone(value)
 const fail = (code: AnnouncementError['code'], text: string): never => { throw new AnnouncementError(code, text) }
-const initial: AnnouncementDraft = { id: 'demo-announcement-1', title: '学习服务与公告说明', summary: '欢迎查看总部发布的学习服务公告。', content: normalizeContent({ version: 1, format: 'nodes', nodes: [{ name: 'p', children: [{ type: 'text', text: '请关注学习安排，具体服务请联系所属门店。' }] }] }), coverUrl: '', pinned: true, audience: [], publishAt: null }
+const initial: AnnouncementDraft = { id: 'demo-announcement-1', title: '学习服务与公告说明', summary: '欢迎查看总部发布的学习服务公告。', content: normalizeContent({ version: 1, format: 'nodes', nodes: [{ name: 'p', children: [{ type: 'text', text: '请关注学习安排，具体服务请联系所属门店。' }] }] }), coverUrl: '', coverAssetId: null, pinned: true, audience: [], publishAt: null }
 const items: ManagedAnnouncement[] = [{ draft: copy(initial), version: 1, status: 'published', publication: { revision: 1, publishedAt: '2026-10-01T09:00:00+08:00', value: copy(initial) } }]
 const reads: AnnouncementRead[] = [{ accountId: 'account-1', announcementId: initial.id, firstReadAt: '2026-10-02T09:00:00+08:00' }]
 const audit: AnnouncementCatalog['audit'] = []

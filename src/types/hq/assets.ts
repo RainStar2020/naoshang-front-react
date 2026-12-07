@@ -14,6 +14,7 @@ export type AssetsUploadPurpose =
   | 'course-cms'
   | 'promo-material'
   | 'generic'
+  | 'announcement'
   | 'avatar'
   | 'member-avatar'
   | 'feedback'
@@ -22,6 +23,9 @@ export type AssetsUploadPurpose =
   | 'consultant-qr'
   | 'training-file'
   | 'training-video'
+
+/** 公告上传：新后端必须用 announcement；现网尚无该 purpose 时由上传层回退到 generic。 */
+export const ANNOUNCEMENT_UPLOAD_PURPOSES = ['announcement', 'generic'] as const satisfies readonly AssetsUploadPurpose[]
 
 /** POST /assets 成功回包：字段在顶层，没有 { code, message, data } 外层。 */
 export interface AssetsUploadSuccess {

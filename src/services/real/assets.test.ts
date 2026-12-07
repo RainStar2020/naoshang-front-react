@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { AxiosError, AxiosHeaders } from 'axios'
 import { apiClient, setApiToken } from '../../api/client'
-import { realUploadAsset } from './assets'
+import { realUploadAsset, realUploadAssetWithPurposeFallback } from './assets'
 import { ASSETS_UPLOAD_UNAVAILABLE_MESSAGE } from '../../utils/assetsUploadErrors'
 
 const originalAdapter = apiClient.defaults.adapter
@@ -86,5 +86,85 @@ describe('realUploadAsset', () => {
       name: 'AssetsUploadUnavailableError',
       message: ASSETS_UPLOAD_UNAVAILABLE_MESSAGE,
     })
+  })
+})
+
+describe('realUploadAssetWithPurposeFallback', () => {
+  it('retries with the next purpose only when the current purpose is unrecognized', async () => {
+    const purposes: string[] = []
+    apiClient.defaults.adapter = async (config) => {
+      const form = config.data as FormData
+      const purpose = String(form.get('purpose'))
+      purposes.push(purpose)
+      if (purpose === 'announcement') {
+        throw new AxiosError('bad request', 'ERR_BAD_REQUEST', config, null, {
+          data: {
+            error: 'purpose 不支持（可用：generic/product）',
+            status: 'fail',
+            message: 'purpose 不支持（可用：generic/product）',
+            url: null,
+            assetId: null,
+          },
+          status: 400,
+          statusText: 'Bad Request',
+          headers: new AxiosHeaders(),
+          config,
+        })
+      }
+      return {
+        data: {
+          status: 'success',
+          message: '上传成功',
+          url: 'https://cdn.example/ann.png',
+          assetId: 'ast_fallback',
+          fileId: 'ast_fallback',
+        },
+        status: 200,
+        statusText: 'OK',
+        headers: new AxiosHeaders(),
+        config,
+      }
+    }
+    await expect(realUploadAssetWithPurposeFallback(new File(['x'], 'ann.png', { type: 'image/png' }), ['announcement', 'generic'])).resolves.toMatchObject({
+      assetId: 'ast_fallback',
+      url: 'https://cdn.example/ann.png',
+    })
+    expect(purposes).toEqual(['announcement', 'generic'])
+  })
+
+  it('does not fall back on 403 or ordinary validation errors', async () => {
+    const purposes: string[] = []
+    apiClient.defaults.adapter = async (config) => {
+      const form = config.data as FormData
+      purposes.push(String(form.get('purpose')))
+      throw new AxiosError('forbidden', 'ERR_BAD_REQUEST', config, null, {
+        data: { error: '无该模块操作权限', status: 'fail', message: '无该模块操作权限', url: null, assetId: null },
+        status: 403,
+        statusText: 'Forbidden',
+        headers: new AxiosHeaders(),
+        config,
+      })
+    }
+    await expect(realUploadAssetWithPurposeFallback(new File(['x'], 'ann.png', { type: 'image/png' }), ['announcement', 'generic'])).rejects.toMatchObject({
+      message: '无该模块操作权限',
+      status: 403,
+    })
+    expect(purposes).toEqual(['announcement'])
+
+    purposes.length = 0
+    apiClient.defaults.adapter = async (config) => {
+      purposes.push(String((config.data as FormData).get('purpose')))
+      throw new AxiosError('bad request', 'ERR_BAD_REQUEST', config, null, {
+        data: { error: '公告图片仅支持 image/png、image/jpeg', status: 'fail', message: '公告图片仅支持 image/png、image/jpeg', url: null, assetId: null },
+        status: 400,
+        statusText: 'Bad Request',
+        headers: new AxiosHeaders(),
+        config,
+      })
+    }
+    await expect(realUploadAssetWithPurposeFallback(new File(['x'], 'ann.png', { type: 'image/png' }), ['announcement', 'generic'])).rejects.toMatchObject({
+      message: '公告图片仅支持 image/png、image/jpeg',
+    })
+    expect(purposes).toEqual(['announcement'])
   })
 })

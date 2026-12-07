@@ -1,6 +1,6 @@
 import * as api from '../../api'
 import { AnnouncementError, type AnnouncementCatalog, type AnnouncementDraft, type AnnouncementMutation, type AnnouncementStats, type ManagedAnnouncement } from '../../types/announcements'
-import { arr, asPage, bool, mapHqError, mutationBody, num, record, str, stringList, nullableStr, unsupported, unwrapData } from './bridge'
+import { arr, asPage, bool, mapHqError, mutationBody, num, record, str, stringList, nullableStr, unwrapData } from './bridge'
 
 const emptyRich = { version: 1 as const, format: 'nodes' as const, nodes: [] as never[] }
 
@@ -17,6 +17,7 @@ function mapDraft(raw: unknown): AnnouncementDraft {
       nodes: arr(content.nodes ?? r.nodes) as never[],
     },
     coverUrl: str(r.coverUrl || r.cover),
+    coverAssetId: nullableStr(r.coverAssetId) || null,
     pinned: bool(r.pinned),
     audience: stringList(r.audience || r.roles) as AnnouncementDraft['audience'],
     publishAt: nullableStr(r.publishAt || r.scheduledAt),
@@ -117,9 +118,10 @@ export async function realAnnouncementMutate(input: AnnouncementMutation) {
             summary: draft.summary,
             content: draft.content,
             audience: draft.audience,
-            coverUrl: draft.coverUrl,
-            pinned: draft.pinned,
-            publishAt: draft.publishAt,
+            coverUrl: str(draft.coverUrl),
+            coverAssetId: str(draft.coverUrl) ? (nullableStr(draft.coverAssetId) || null) : null,
+            pinned: bool(draft.pinned),
+            publishAt: draft.publishAt ?? null,
           }
         : {}),
       ...(!isCreate && announcementId ? { announcementId } : {}),
@@ -133,8 +135,13 @@ export async function realAnnouncementMutate(input: AnnouncementMutation) {
   } catch (error) { return mapHqError(error, AnnouncementError) }
 }
 
-export async function realAnnouncementUpload(_file: File) {
-  return unsupported(AnnouncementError, 'upload', '公告素材上传未在 announcements API 暴露独立 upload')
+/** 公告封面/正文插图走一次 POST /assets。优先 purpose=announcement，现网不识别时回退 generic。 */
+export async function realAnnouncementUpload(file: File) {
+  try {
+    const { realUploadAssetWithPurposeFallback } = await import('./assets')
+    const { ANNOUNCEMENT_UPLOAD_PURPOSES } = await import('../../types/hq/assets')
+    return await realUploadAssetWithPurposeFallback(file, ANNOUNCEMENT_UPLOAD_PURPOSES)
+  } catch (error) { return mapHqError(error, AnnouncementError) }
 }
 
 export function realAnnouncementAssetUrl(url: string) { return url }

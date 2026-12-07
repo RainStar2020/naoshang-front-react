@@ -14,7 +14,7 @@ const roleLabels = { parent: '家长（有孩子档案）', coach: '健脑官（
 const statusLabels = { draft: '草稿', published: '已发布', scheduled: '待定时发布', offline: '已下线' }
 const actions = { save: '保存公告草稿', publish: '发布公告', offline: '下线公告' }
 function Editor({ row, token, close, save }: { row: ManagedAnnouncement | null; token: string; close: () => void; save: (input: AnnouncementMutation) => void }) {
-  const [draft, setDraft] = useState<AnnouncementDraft>(() => structuredClone(row?.draft ?? { id: '', title: '', summary: '', content: emptyContent(), coverUrl: '', pinned: false, audience: [], publishAt: null }))
+  const [draft, setDraft] = useState<AnnouncementDraft>(() => structuredClone(row?.draft ?? { id: '', title: '', summary: '', content: emptyContent(), coverUrl: '', coverAssetId: null, pinned: false, audience: [], publishAt: null }))
   const [date, setDate] = useState(() => draft.publishAt ? new Date(Date.parse(draft.publishAt) + 8 * 3600000).toISOString().slice(0, 16) : '')
   const [error, setError] = useState('')
   const change = (value: Partial<AnnouncementDraft>) => setDraft(current => ({ ...current, ...value }))
@@ -25,8 +25,8 @@ function Editor({ row, token, close, save }: { row: ManagedAnnouncement | null; 
     <label>摘要<Input.TextArea aria-label="公告摘要" maxLength={300} value={draft.summary} onChange={event => change({ summary: event.target.value })} /></label>
     <Checkbox checked={draft.pinned} onChange={event => change({ pinned: event.target.checked })}>置顶公告</Checkbox>
     <Select aria-label="公告目标身份" mode="multiple" allowClear placeholder="全部正常账号；可选多个身份（满足任一）" style={{ width: '100%' }} value={draft.audience} onChange={audience => change({ audience })} options={announcementRoles.map(value => ({ value, label: roleLabels[value] }))} />
-    <label>定时发布（北京时间；留空立即发布）<Input aria-label="公告定时发布时间" type="datetime-local" value={date} onChange={event => setDate(event.target.value)} /></label>
-    <CmsAssetInput label="公告封面（可选）" value={draft.coverUrl} onChange={coverUrl => change({ coverUrl })} token={token} upload={upload} />
+    <label>定时发布（北京时间；可选，到点不会自动发布）<Input aria-label="公告定时发布时间" type="datetime-local" value={date} onChange={event => setDate(event.target.value)} /></label>
+    <CmsAssetInput label="公告封面（可选）" value={draft.coverUrl} onChange={(coverUrl, asset) => setDraft(current => ({ ...current, coverUrl, coverAssetId: coverUrl ? (asset?.assetId ?? (coverUrl === current.coverUrl ? current.coverAssetId : null)) : null }))} token={token} upload={upload} />
     <CmsContentEditor label="公告正文" token={token} upload={upload} value={draft.content} onChange={content => change({ content })} />
   </Space></Modal>
 }

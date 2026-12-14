@@ -49,6 +49,18 @@ const dedicatedRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/business/HqLedger.vue'),
     meta: metaOf('/hq-ledger'),
   },
+  {
+    path: '/transfers',
+    name: 'page:/transfers',
+    component: () => import('../pages/business/Transfers.vue'),
+    meta: metaOf('/transfers'),
+  },
+  {
+    path: '/trace',
+    name: 'page:/trace',
+    component: () => import('../pages/business/Trace.vue'),
+    meta: metaOf('/trace'),
+  },
 ]
 
 const dedicatedPaths = new Set(dedicatedRoutes.map((item) => item.path))

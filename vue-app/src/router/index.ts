@@ -37,6 +37,18 @@ const dedicatedRoutes: RouteRecordRaw[] = [
     component: () => import('../pages/business/DividendAudit.vue'),
     meta: metaOf('/revenue/settlement'),
   },
+  {
+    path: '/training',
+    name: 'page:/training',
+    component: () => import('../pages/business/Training.vue'),
+    meta: metaOf('/training'),
+  },
+  {
+    path: '/hq-ledger',
+    name: 'page:/hq-ledger',
+    component: () => import('../pages/business/HqLedger.vue'),
+    meta: metaOf('/hq-ledger'),
+  },
 ]
 
 const dedicatedPaths = new Set(dedicatedRoutes.map((item) => item.path))

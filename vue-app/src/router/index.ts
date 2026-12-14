@@ -21,10 +21,30 @@ declare module 'vue-router' {
 
 const LiveModule = () => import('../pages/LiveModule.vue')
 
-/** api 模式下所有业务模块统一由通用渲染器承载（与 React 版 resolvePage 一致）。 */
+/**
+ * 已迁移到专用页的路由（等价 React 版 `pages` 映射 + `dedicatedPagePaths`）。
+ * 未列入的模块仍由 LiveModule 通用渲染器承载。
+ */
+const metaOf = (path: string) => {
+  const item = adminModules.find((module) => module.path === path)
+  return { permission: item?.permission, label: item?.label }
+}
+
+const dedicatedRoutes: RouteRecordRaw[] = [
+  {
+    path: '/revenue/settlement',
+    name: 'page:/revenue/settlement',
+    component: () => import('../pages/business/DividendAudit.vue'),
+    meta: metaOf('/revenue/settlement'),
+  },
+]
+
+const dedicatedPaths = new Set(dedicatedRoutes.map((item) => item.path))
+
+/** 其余业务模块统一由通用渲染器承载（与 React 版 resolvePage 兜底一致）。 */
 const moduleRoutes: RouteRecordRaw[] = adminModules
   // /revenue 在 React 版被显式重定向到 /revenue/settlement，这里同样处理
-  .filter((item) => item.path !== '/revenue')
+  .filter((item) => item.path !== '/revenue' && !dedicatedPaths.has(item.path))
   .map((item) => ({
     path: item.path,
     name: `module:${item.path}`,
@@ -41,6 +61,7 @@ const routes: RouteRecordRaw[] = [
     component: AdminLayout,
     children: [
       { path: '', name: 'home', redirect: homeRedirect },
+      ...dedicatedRoutes,
       ...moduleRoutes,
       { path: '/materials', redirect: '/materials/image' },
       { path: '/revenue', redirect: '/revenue/settlement' },

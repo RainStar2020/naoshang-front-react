@@ -12,6 +12,9 @@ import './styles/global.css'
 dayjs.locale('zh-cn')
 
 const app = createApp(App)
+app.config.errorHandler = (err, _instance, info) => {
+  console.error(`[vue-error] ${info}: ${(err as Error)?.stack ?? String(err)}`)
+}
 app.use(createPinia())
 app.use(Antd)
 app.use(router)

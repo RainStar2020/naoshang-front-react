@@ -32,6 +32,12 @@ const metaOf = (path: string) => {
 
 const dedicatedRoutes: RouteRecordRaw[] = [
   {
+    path: '/revenue',
+    name: 'page:/revenue',
+    component: () => import('../pages/business/Revenue.vue'),
+    meta: metaOf('/revenue'),
+  },
+  {
     path: '/revenue/settlement',
     name: 'page:/revenue/settlement',
     component: () => import('../pages/business/DividendAudit.vue'),
@@ -85,8 +91,7 @@ const dedicatedPaths = new Set(dedicatedRoutes.map((item) => item.path))
 
 /** 其余业务模块统一由通用渲染器承载（与 React 版 resolvePage 兜底一致）。 */
 const moduleRoutes: RouteRecordRaw[] = adminModules
-  // /revenue 在 React 版被显式重定向到 /revenue/settlement，这里同样处理
-  .filter((item) => item.path !== '/revenue' && !dedicatedPaths.has(item.path))
+  .filter((item) => !dedicatedPaths.has(item.path))
   .map((item) => ({
     path: item.path,
     name: `module:${item.path}`,
@@ -106,7 +111,6 @@ const routes: RouteRecordRaw[] = [
       ...dedicatedRoutes,
       ...moduleRoutes,
       { path: '/materials', redirect: '/materials/image' },
-      { path: '/revenue', redirect: '/revenue/settlement' },
       { path: '/pricing', redirect: '/products' },
       { path: '/session', name: 'session', component: LiveModule, meta: { anyPermission: true, label: '账号设置' } },
       { path: '/forbidden', name: 'forbidden', component: Forbidden, meta: { label: '访问权限' } },

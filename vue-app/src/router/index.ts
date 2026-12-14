@@ -68,6 +68,12 @@ const dedicatedRoutes: RouteRecordRaw[] = [
     meta: metaOf('/withdrawals'),
   },
   {
+    path: '/support',
+    name: 'page:/support',
+    component: () => import('../pages/business/Support.vue'),
+    meta: metaOf('/support'),
+  },
+  {
     path: '/trace',
     name: 'page:/trace',
     component: () => import('../pages/business/Trace.vue'),

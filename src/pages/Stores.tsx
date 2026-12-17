@@ -456,7 +456,8 @@ export default function Stores() {
           </Typography.Text>
         </div>
         <Space>
-          {canManage && (
+          {/* 暂时隐藏新增门店按钮，恢复时去掉 false && */}
+          {false && canManage && (
             <Button type="primary" onClick={openCreate}>
               新增门店
             </Button>

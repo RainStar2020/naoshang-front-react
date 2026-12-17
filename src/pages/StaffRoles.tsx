@@ -292,7 +292,7 @@ export default function StaffRoles() {
     <Modal title="新增员工任职" open={creating} onCancel={closeEditors} footer={<Space><Button onClick={closeEditors}>取消</Button><Button type="primary" onClick={prepareCreate}>核对新建</Button></Space>}>
       <Space direction="vertical" style={{ width: '100%' }} size={12}>
         <Select aria-label="选择门店" placeholder="选择可用门店" style={{ width: '100%' }} value={createForm.storeId} onChange={storeId => setCreateForm(v => ({ ...v, storeId }))} options={(catalog?.stores ?? []).map(row => ({ value: row.storeId, label: row.name }))} />
-        <Select aria-label="选择角色" style={{ width: '100%' }} value={createForm.roleCode} onChange={roleCode => setCreateForm(v => ({ ...v, roleCode }))} options={storeRoles.map(code => ({ value: code, label: storeRoleLabels[code] }))} />
+        <Select aria-label="选择角色" style={{ width: '100%' }} value={createForm.roleCode} onChange={roleCode => setCreateForm(v => ({ ...v, roleCode }))} options={[{ value: 'COACH', label: storeRoleLabels.COACH }]} />
         <Input aria-label="员工姓名" placeholder="姓名 1—24 字" value={createForm.displayName} maxLength={24} onChange={e => setCreateForm(v => ({ ...v, displayName: e.target.value }))} />
         <Input aria-label="登录账号" placeholder="登录账号 4—32 位字母数字_-" value={createForm.loginAccount} maxLength={32} onChange={e => setCreateForm(v => ({ ...v, loginAccount: e.target.value }))} />
         <Input aria-label="关联家长账号" placeholder="可选关联家长账号 ID" value={createForm.linkedAccountId} onChange={e => setCreateForm(v => ({ ...v, linkedAccountId: e.target.value }))} />

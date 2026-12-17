@@ -8,6 +8,13 @@ import { pagePagination } from '../utils/pagination'
 
 const money = (value: number) => `¥${Number(value || 0).toFixed(2)}`
 const percent = (value?: number | null) => value == null ? '-' : `${(value / 100).toFixed(2)}%`
+// 全球奖的「本人业绩」是后端 performanceValue = vipSold（本人及非联创下级归属的 VIP 名额个数），按个数展示；
+// 会员卡 / 合店推广的 performanceValue 是卖方业绩金额（元），仍按金额展示。
+const vipCount = (value: number) => {
+  const n = Number(value || 0)
+  const text = Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0+$/, '')
+  return `${text} 个/vip`
+}
 
 export default function DividendAudit() {
   const [kinds, setKinds] = useState<DividendKindOption[]>([])
@@ -38,7 +45,7 @@ export default function DividendAudit() {
       { title: '加权分红', dataIndex: 'weightedAmount', align: 'right' as const, render: money },
       { title: '业绩分红', dataIndex: 'performanceAmount', align: 'right' as const, render: money },
     ]),
-    { title: kind === 'founding' ? '—' : '本人业绩', dataIndex: 'performanceValue', align: 'right' as const, render: (value: number | null) => value == null ? '-' : money(value) },
+    { title: kind === 'founding' ? '—' : '本人业绩', dataIndex: 'performanceValue', align: 'right' as const, render: (value: number | null) => value == null ? '-' : kind === 'global' ? vipCount(value) : money(value) },
     ...(kind === 'global' ? [{ title: '业绩占比', dataIndex: 'performanceShareBps', align: 'right' as const, render: percent }] : []),
   ]
   return <div>

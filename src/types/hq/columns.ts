@@ -1,4 +1,4 @@
-/** HQ-05 专栏内容（5 个接口）。仅声明文档明确的契约；未定义的字段保留为 unknown。 */
+/** HQ-05 专栏内容。仅声明文档明确的契约；未定义的字段保留为 unknown。 */
 import type { ApiResponse, Endpoint, PaginationQuery, PageData, UndocumentedFields, MutationRequest, MutationData, AuditLog } from './common'
 
 export type ColumnsAction = 'publish' | 'unpublish' | 'update' | 'archive'
@@ -18,6 +18,8 @@ export interface ColumnsEndpoints {
   'GET /columns/:columnId/records': Endpoint<{ columnId: string }, UndocumentedFields, never, unknown>
   /** 专栏写操作：发布/下架/更新/归档。 */
   'POST /columns/:columnId/mutate': Endpoint<{ columnId: string }, never, ColumnsMutationRequest, MutationData>
+  /** 按单节课时发布。 */
+  'POST /columns/:columnId/chapters/:chapterId/publish': Endpoint<{ columnId: string; chapterId: string }, never, MutationRequest, MutationData>
   /** 上传/关联专栏素材资源。 */
   'POST /columns/assets': Endpoint<never, never, MutationRequest, MutationData>
 }

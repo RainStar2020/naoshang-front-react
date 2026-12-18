@@ -66,7 +66,7 @@ export function mapMemberProfile(raw: unknown): MemberProfile {
   const parent = record(r.parent ?? r.account ?? profile.parent)
   const memberId = str(r.memberId || r.id || profile.memberId || profile.id)
   const accountId = str(r.accountId || parent.accountId || profile.accountId || r.userId)
-  const name = str(r.name || r.nickname || profile.name || profile.nickname || memberId || '未命名学员')
+  const name = str(r.name || r.displayName || r.nickname || profile.name || profile.nickname || memberId || '未命名学员')
   const gradeCode = str(r.gradeCode || r.grade || profile.gradeCode || profile.grade)
   const gradeLabel = str(r.gradeLabel || r.gradeName || profile.gradeLabel || gradeCode || '未设置')
   const gender = mapGender(r.genderCode ?? r.gender ?? profile.genderCode ?? profile.gender)

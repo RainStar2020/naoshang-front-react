@@ -23,6 +23,8 @@ export type AssetsUploadPurpose =
   | 'consultant-qr'
   | 'training-file'
   | 'training-video'
+  | 'column-video'
+  | 'refund-voucher'
 
 /** 公告上传：新后端必须用 announcement；现网尚无该 purpose 时由上传层回退到 generic。 */
 export const ANNOUNCEMENT_UPLOAD_PURPOSES = ['announcement', 'generic'] as const satisfies readonly AssetsUploadPurpose[]

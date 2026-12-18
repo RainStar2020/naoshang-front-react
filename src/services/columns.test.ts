@@ -54,16 +54,55 @@ it('发布后不能改绑商品，一个商品不能绑定多个专栏', async (
   await expect(service.mutate(token, save({ ...draft, productId: 'demo-product-column-2' }))).rejects.toThrow('改绑')
   await expect(service.mutate(token, save({ ...draft, columnId: '' }, 0))).rejects.toThrow('关联其他专栏')
 })
-it('新建草稿不进入可消费目录，缺内容不能发布', async () => {
+it('新建草稿不进入可消费目录，缺头部内容不能发布课程头部', async () => {
   const draft = (await service.catalog(token)).columns[0].draft
-  const result = await service.mutate(token, save({ ...draft, columnId: '', productId: 'demo-product-column-2', chapters: [] }, 0))
+  const result = await service.mutate(token, save({ ...draft, columnId: '', productId: 'demo-product-column-2', title: '新课程', summary: '', chapters: [] }, 0))
   expect(mock.mockColumnTargets()).toHaveLength(1)
-  await expect(service.mutate(token, { ...command('publish'), columnId: result.columns[1].draft.columnId })).rejects.toThrow('至少一个章节')
+  await expect(service.mutate(token, { ...command('publish'), columnId: result.columns[1].draft.columnId })).rejects.toThrow('发布课程头部')
 })
-it('视频发布必须有视频封面和有效HTTPS地址', async () => {
-  const draft = (await service.catalog(token)).columns[0].draft; draft.chapters[1].posterUrl = ''
-  await service.mutate(token, save(draft)); await expect(service.mutate(token, command('publish', 2))).rejects.toThrow('视频及封面')
-  draft.coverUrl = 'javascript:alert(1)'; await expect(service.mutate(token, save(draft, 2))).rejects.toThrow('HTTPS')
+it('视频课时发布必须有视频封面；课程头部保存仍校验HTTPS封面', async () => {
+  const draft = (await service.catalog(token)).columns[0].draft
+  draft.chapters[1].posterUrl = ''
+  await service.mutate(token, save(draft))
+  await expect(service.publishChapter(token, { columnId: id, chapterId: draft.chapters[1].id, version: 2, reason: '验收课时发布', idempotencyKey: crypto.randomUUID() })).rejects.toThrow('视频及封面')
+  draft.coverUrl = 'javascript:alert(1)'
+  draft.carouselUrls = ['javascript:alert(1)']
+  await expect(service.mutate(token, save(draft, 2))).rejects.toThrow('HTTPS')
+})
+it('按单节课时发布；未发布课时不进入发布快照', async () => {
+  const draft = (await service.catalog(token)).columns[0].draft
+  draft.chapters.push({
+    id: 'column-memory-new',
+    title: '新图文课时',
+    summary: '新课时小介绍',
+    type: 'article',
+    order: 3,
+    accessibility: 'column-required',
+    requireMemberLevel: 'normal',
+    content: draft.chapters[0].content,
+    videoUrl: '',
+    posterUrl: '',
+    publishStatus: 'draft',
+  })
+  await service.mutate(token, save(draft))
+  await service.mutate(token, command('publish', 2))
+  expect(mock.readMockColumn('account-1', id).column.chapters.map((item) => item.id)).not.toContain('column-memory-new')
+  await service.publishChapter(token, { columnId: id, chapterId: 'column-memory-new', version: 3, reason: '验收课时发布', idempotencyKey: crypto.randomUUID() })
+  expect(mock.readMockColumn('account-1', id).column.chapters.map((item) => item.id)).toContain('column-memory-new')
+  const saved = (await service.catalog(token)).columns[0].draft.chapters.find((item) => item.id === 'column-memory-new')
+  expect(saved?.publishStatus).toBe('published')
+  expect(saved?.summary).toBe('新课时小介绍')
+})
+it('轮播图缺省时用封面凑一张，课时小介绍超长拒绝保存', async () => {
+  const draft = (await service.catalog(token)).columns[0].draft
+  draft.carouselUrls = undefined
+  draft.coverUrl = 'https://mock-assets.invalid/demo-cover'
+  draft.chapters[0].summary = 'x'.repeat(201)
+  await expect(service.mutate(token, save(draft))).rejects.toThrow('小介绍')
+  draft.chapters[0].summary = '正常简介'
+  draft.carouselUrls = []
+  await service.mutate(token, save(draft))
+  expect((await service.catalog(token)).columns[0].draft.carouselUrls).toEqual(['https://mock-assets.invalid/demo-cover'])
 })
 it('激活后仍可重复购买但不改变授权和进度', () => {
   const before = mock.mockColumnRecords(id).accounts[0]; const order = mock.recordMockColumnPurchase('account-1', id, 'purchase-1')

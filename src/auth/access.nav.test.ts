@@ -26,6 +26,12 @@ describe("adminNavGroups §4.3 信息架构", () => {
     const account = adminNavGroups.find((g) => g.key === "account")!;
     expect(account.children.map((c) => c.path)).toEqual(["/users", "/members"]);
     expect(account.children.some((c) => c.path === "/course")).toBe(false);
+    const learning = adminNavGroups.find((g) => g.key === "learning")!;
+    expect(learning.label).toBe("内容");
+    expect(learning.children.map((c) => [c.path, c.label])).toEqual([
+      ["/columns", "专栏课程"],
+      ["/announcements", "公告（开发中）"],
+    ]);
     const materials = adminNavGroups.find((g) => g.key === "materials")!;
     expect(materials.label).toBe("推广素材");
     expect(materials.children.map((c) => c.path)).toEqual([

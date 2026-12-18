@@ -101,12 +101,12 @@ export const adminNavGroups: AdminNavGroup[] = [
       //   permission: "course:access",
       //   icon: "course",
       // },
-      // {
-      //   path: "/columns",
-      //   label: "专栏",
-      //   permission: "columns:access",
-      //   icon: "columns",
-      // },
+      {
+        path: "/columns",
+        label: "专栏课程",
+        permission: "columns:access",
+        icon: "columns",
+      },
       {
         path: "/announcements",
         label: "公告（开发中）",
@@ -141,31 +141,31 @@ export const adminNavGroups: AdminNavGroup[] = [
     children: [
       {
         path: "/products",
-        label: "商品中心（开发中）",
+        label: "商品中心",
         permission: "products:access",
         icon: "products",
       },
       {
         path: "/delivery",
-        label: "交付配置（开发中）",
+        label: "发货中心",
         permission: "delivery:access",
         icon: "delivery",
       },
       {
         path: "/orders",
-        label: "订单履约（开发中）",
+        label: "订单管理",
         permission: "orders:access",
         icon: "orders",
       },
       {
         path: "/coupons",
-        label: "优惠券（开发中）",
+        label: "优惠券管理",
         permission: "coupons:access",
         icon: "coupons",
       },
       {
         path: "/payments",
-        label: "支付与对账（开发中）",
+        label: "商品收账",
         permission: "payments:access",
         icon: "payments",
       },

@@ -62,7 +62,7 @@ it('取消订单保留取消时间原因和已关闭支付', async () => {
 })
 it('非实物确认交付由PAID变COMPLETED，不改写付款时间', async () => {
   const before = (await service.detail(token, 'delivery-demo-order-1')).order
-  const result = await service.mutate(token, confirm()); expect(result.order).toMatchObject({ status: 'COMPLETED', fulfillmentStatus: 'DELIVERED', allowedActions: [], version: 2 })
+  const result = await service.mutate(token, confirm()); expect(result.order).toMatchObject({ status: 'COMPLETED', fulfillmentStatus: 'DELIVERED', allowedActions: ['refund-offline', 'refund-online'], version: 2 })
   expect(result.order.paidAt).toBe(before.paidAt); expect(result.order.deliveredAt).not.toBeNull(); expect(result.order.transaction).toEqual(before.transaction)
 })
 it('确认交付不激活专栏、不更改孩子权益', async () => {
@@ -119,4 +119,56 @@ it('订单操作员无需交付配置权限即可处理订单', async () => {
 it('返回的金额、支付和券对象为副本', async () => {
   const result = await service.detail(token, 'delivery-demo-order-1'); result.order.transaction!.coupon!.title = '污染'; result.order.transaction!.payableAmount = 1
   expect((await service.detail(token, result.order.orderId)).order.transaction!.coupon!.title).toBe('演示满减券')
+})
+
+it('商城订单详情返回分佣明细，线下退款后分佣冲回且按钮动作消失', async () => {
+  const list = await service.list(token, query({ status: 'PAID' }))
+  const mall = list.items.find(item => item.isMallOrder) ?? list.items[0]
+  const before = await service.detail(token, mall.orderId)
+  expect(before.isMallOrder).toBe(true)
+  expect(before.commissions?.length).toBeGreaterThan(0)
+  expect(before.refundableAmount).toBeGreaterThan(0)
+  expect(before.order.allowedActions).toEqual(expect.arrayContaining(['refund-offline', 'refund-online']))
+  const updated = await service.refundOffline(token, {
+    orderId: mall.orderId,
+    version: mall.version,
+    reason: '验收线下退款',
+    idempotencyKey: crypto.randomUUID(),
+    refundAmount: Math.min(before.refundableAmount ?? before.paidAmount ?? 0.01, before.paidAmount ?? 0.01),
+    voucherNo: 'VOUCHER-DEMO-001',
+  })
+  expect(updated.refund?.refundStatus).toBe('REFUNDED')
+  expect(updated.refund?.refundMode).toBe('OFFLINE')
+  expect(updated.refundableAmount).toBe(0)
+  expect(updated.commissions?.every(item => item.status === 'reversed')).toBe(true)
+  expect(updated.order.allowedActions).not.toEqual(expect.arrayContaining(['refund-offline', 'refund-online']))
+})
+it('线上退款未接通时返回 CHANNEL_REFUND_NOT_CONNECTED，且不把订单标成已退款', async () => {
+  const list = await service.list(token, query({ status: 'PAID' }))
+  const mall = list.items.find(item => item.isMallOrder && item.allowedActions.includes('refund-online'))
+  expect(mall).toBeTruthy()
+  const before = await service.detail(token, mall!.orderId)
+  await expect(service.refundOnline(token, {
+    orderId: mall!.orderId,
+    version: mall!.version,
+    reason: '验收线上退款占位',
+    idempotencyKey: crypto.randomUUID(),
+    refundAmount: Math.min(before.refundableAmount ?? 1, before.paidAmount ?? 1),
+  })).rejects.toMatchObject({ code: 'CHANNEL_REFUND_NOT_CONNECTED' })
+  const after = await service.detail(token, mall!.orderId)
+  expect(after.refund?.refundStatus).toBe('NONE')
+  expect(after.commissions?.some(item => item.status === 'reversed')).toBe(false)
+})
+it('没有 orders:refund 权限时不能发起退款', async () => {
+  const viewer = (await auth.login({ loginAccount: 'hq-order-viewer', password: 'mock-demo-password' })).token
+  const list = await service.list(viewer, query())
+  const mall = list.items.find(item => item.isMallOrder) ?? list.items[0]
+  await expect(service.refundOffline(viewer, {
+    orderId: mall.orderId,
+    version: mall.version,
+    reason: '无权限',
+    idempotencyKey: crypto.randomUUID(),
+    refundAmount: 1,
+    voucherNo: 'X',
+  })).rejects.toMatchObject({ code: 'FORBIDDEN' })
 })
